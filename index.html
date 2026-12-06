@@ -995,6 +995,7 @@
       <button class="link-btn accent" id="sculptLineBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="SCULPT LINE 을 새 창으로 엽니다 — 조각 3D 파일을 같은 굵기 펜의 망점 밀도로 명암을 낸 플로터용 SVG로 만듭니다 (sculpt-line.html 이 같은 폴더에 있어야 합니다)">◐ SCULPT LINE</button>
       <button class="link-btn accent" id="mangaCutBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="MANGA CUT 을 새 창으로 엽니다 — 만화 칸 구성으로 조각(토르소·메두사)을 잘라 만화 컷과 3D 조각으로 보고, 칸마다 STL 로 저장합니다 (manga-cut.html 과 models 폴더가 같은 곳에 있어야 합니다)">▦ MANGA CUT</button>
       <button class="link-btn accent" id="avalokitaBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="AVALOKITA 말풍선 도구(SUTRA BUBBLE)를 새 창으로 엽니다 — 작품 이미지에 반야심경 픽셀 말풍선을 넣고 여백·출력 크기를 맞춰 저장합니다 (avalokita.html 이 같은 폴더에 있어야 합니다)">✿ AVALOKITA</button>
+      <button class="link-btn accent" id="viewer3dBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="3D 뷰어를 새 창으로 엽니다 — 비너스·메두사 부조·토르소 09 조각을 돌려 보고 색·조명을 바꿉니다 (3d-viewer.html 과 models 폴더가 같은 곳에 있어야 합니다)">◈ 3D VIEWER</button>
       <div class="role-chip" id="roleChip">
         <span class="role-badge" id="roleBadge">GUEST</span>
         <span class="role-name" id="roleName">Guest</span>
@@ -1714,7 +1715,7 @@
     if(sw) sw.textContent = isMaster ? '⇄ GUEST' : '⇄ MASTER';
     $('openMgrBtn').style.display = isMaster ? 'inline-flex' : 'none';
     // 창을 여는 도구들. 아카이브 매니저와 같은 성격이라 나란히 두고 함께 여닫는다.
-    for(const id of ['tonePlotBtn', 'sculptLineBtn', 'nuVaryBtn', 'nuFlowBtn', 'avalokitaBtn', 'mangaCutBtn']){
+    for(const id of ['tonePlotBtn', 'sculptLineBtn', 'nuVaryBtn', 'nuFlowBtn', 'avalokitaBtn', 'viewer3dBtn', 'mangaCutBtn']){
       const b = $(id);
       if(b) b.style.display = isMaster ? 'inline-flex' : 'none';
     }
@@ -5872,6 +5873,15 @@ showLayerMenu(ev.clientX, ev.clientY, [
     if(!avWin) alert('팝업이 막혀 있습니다 — 이 사이트의 팝업을 허용해 주세요.');
   }
   $('avalokitaBtn').addEventListener('click', openAvalokita);
+
+  // 3D VIEWER: 비너스·메두사 부조·토르소 09 조각 3D 보기 (3d-viewer.html, models/*.glb)
+  let v3Win = null;
+  function openViewer3d(){
+    if(v3Win && !v3Win.closed){ v3Win.focus(); return; }
+    v3Win = window.open('3d-viewer.html', 'viewer3d');
+    if(!v3Win) alert('팝업이 막혀 있습니다 — 이 사이트의 팝업을 허용해 주세요.');
+  }
+  $('viewer3dBtn').addEventListener('click', openViewer3d);
 
   let mcWin = null;
   function openMangaCut(){
