@@ -991,7 +991,7 @@
       <button class="link-btn accent" id="openMgrBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;">ARCHIVE MANAGER</button>
       <button class="link-btn accent" id="tonePlotBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="TONE PLOT 을 새 창으로 열고 지금 그림을 보냅니다 — 색 영역마다 해칭이나 스크린톤을 골라 플로터 SVG 로 바꿉니다" data-tp="v9.2">◫ TONE PLOT</button>
       <button class="link-btn accent" id="nuVaryBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="NU VARY 를 새 창으로 열고 고른 패스를 보냅니다 — 꼭지점과 선을 읽어 비슷하지만 다른 패턴을 계속 만듭니다. 고른 결과는 캔버스로 받거나 바로 아카이브에 등록할 수 있습니다">✦ NU VARY</button>
-      <button class="link-btn accent" id="nuFlowBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="NU FLOW 를 창 두 개로 엽니다 — 큰 이미지 화면과 조절 창 (nu-flow.html 이 같은 폴더에 있어야 합니다)">≋ NU FLOW</button>
+      <button class="link-btn accent" id="nuFlowBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="NU FLOW 를 새 창으로 엽니다 — 조절 메뉴는 화면 아래 번호 옆 설정에 있습니다 (nu-flow.html 이 같은 폴더에 있어야 합니다)">≋ NU FLOW</button>
       <button class="link-btn accent" id="sculptLineBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="SCULPT LINE 을 새 창으로 엽니다 — 조각 3D 파일을 같은 굵기 펜의 망점 밀도로 명암을 낸 플로터용 SVG로 만듭니다 (sculpt-line.html 이 같은 폴더에 있어야 합니다)">◐ SCULPT LINE</button>
       <button class="link-btn accent" id="mangaCutBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="MANGA CUT 을 새 창으로 엽니다 — 만화 칸 구성으로 조각(토르소·메두사)을 잘라 만화 컷과 3D 조각으로 보고, 칸마다 STL 로 저장합니다 (manga-cut.html 과 models 폴더가 같은 곳에 있어야 합니다)">▦ MANGA CUT</button>
       <button class="link-btn accent" id="avalokitaBtn" style="display:none; font-family:var(--font-mono); font-size:11px; padding:8px 12px; border-radius:8px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; font-weight:600;" title="AVALOKITA 말풍선 도구(SUTRA BUBBLE)를 새 창으로 엽니다 — 작품 이미지에 반야심경 픽셀 말풍선을 넣고 여백·출력 크기를 맞춰 저장합니다 (avalokita.html 이 같은 폴더에 있어야 합니다)">✿ AVALOKITA</button>
@@ -19925,19 +19925,13 @@ showLayerMenu(ev.clientX, ev.clientY, [
   $('nuVaryBtn').addEventListener('click', openNuVary);
 
   /* ============== NU FLOW 연동 ==============
-     기류를 타고 도는 액체(분홍 소용돌이)와 무중력 핏방울. 창 두 개로 연다:
-     큰 이미지 화면(nu-flow.html?view=stage)과 조절 창(?view=panel). 두 창은 BroadcastChannel 로 이어지고,
-     물리는 이미지 화면만 돌린다. 브라우저가 두 번째 창을 막으면 이미지 화면의 ⚙ 버튼으로 조절 창을 연다. */
-  let nfStage = null, nfPanel = null;
+     입체 카툰: 핏방울·별과 스파크·보라 액체·우유 파도 네 레이어. 조절 메뉴까지 한 창(nu-flow.html)에 다 있다. */
+  let nfWin = null;
   function openNuFlow(){
-    const sw = Math.min(1400, screen.availWidth - 520), sh = Math.min(900, screen.availHeight - 60);
-    if(nfStage && !nfStage.closed) nfStage.focus();
-    else nfStage = window.open('nu-flow.html?view=stage', 'nuflow-stage', 'popup,width=' + sw + ',height=' + sh + ',left=500,top=30');
-    if(!nfStage){ toast('팝업이 막혔습니다 — 이 사이트의 팝업을 허용해 주세요.'); return; }
-    if(nfPanel && !nfPanel.closed) nfPanel.focus();
-    else nfPanel = window.open('nu-flow.html?view=panel', 'nuflow-panel', 'popup,width=480,height=' + sh + ',left=10,top=30');
-    toast(nfPanel ? 'NU FLOW 이미지 화면과 조절 창을 열었습니다. 이미지 화면에서 F 키 = 전체 화면.'
-                  : 'NU FLOW 이미지 화면을 열었습니다 — 조절 창은 화면 오른쪽 위 ⚙ 버튼으로 여세요.');
+    if(nfWin && !nfWin.closed){ nfWin.focus(); return; }
+    const w = Math.min(1400, screen.availWidth - 60), h = Math.min(900, screen.availHeight - 60);
+    nfWin = window.open('nu-flow.html', 'nuflow', 'popup,width=' + w + ',height=' + h + ',left=30,top=30');
+    toast(nfWin ? 'NU FLOW 를 열었습니다. 조절은 화면 아래 번호 옆 설정을 누르세요.' : '팝업이 막혔습니다 — 이 사이트의 팝업을 허용해 주세요.');
   }
   $('nuFlowBtn').addEventListener('click', openNuFlow);
 
