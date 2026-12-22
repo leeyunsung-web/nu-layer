@@ -23,7 +23,7 @@ const SC={flow:{key:'nf2-flow3d',name:'1',full:'유체무중력소용돌이',S:{
  milk:{key:'nf2-milk3d',name:'4',full:'우유 파도',S:{line:0,amt:5,frq:5,pow:5,shd:5}}};
 {const t={...SC};for(const k in t)delete SC[k];['jelly','star','flow','milk'].forEach((k,i)=>{SC[k]=t[k];SC[k].name=''+(i+1);SC[k].S.sc=k==='milk'?30:100;});} // 1이 맨 위층, 4가 맨 아래층. sc = 그 층만의 비율(%)
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-for(const k in SC)Object.assign(SC[k].S,get(SC[k].key,{}));if(!get('nf2-m30',0)){SC.milk.S.sc=30;put(SC.milk.key,SC.milk.S);put('nf2-m30',1);} // 우유 비율 기본값 30을 한 번만 적용
+for(const k in SC)Object.assign(SC[k].S,get(SC[k].key,{}));
 const V=Object.assign({pix:0,px:6,tilt:55,yaw:0,zoom:1,spd:.5,bg:'#3d1542'},(({pix,px,tilt,yaw,zoom})=>({pix,px,tilt,yaw,zoom}))(SC.flow.S),get('nf2-view',{})); // 두 장면이 함께 쓰는 화면 설정
 const ON=Object.assign({flow:1,jelly:0,star:1,milk:1},get('nf2-on',{}));let TAB='flow',OPEN=false,S=SC[TAB].S;
 const save=()=>{put(SC[TAB].key,S);put('nf2-view',V);};
