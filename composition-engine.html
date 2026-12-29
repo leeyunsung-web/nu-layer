@@ -41,7 +41,7 @@ textarea{width:100%;height:70px;font:11px/1.3 ui-monospace,monospace;background:
 <div class="wrap">
 <h1>COMPOSITION ENGINE <small id="cnt"></small></h1>
 <div class="grid">
-<div class="stage"><svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg><p class="hint">변주를 0으로 두고 원본 색을 켜면 토르소 배경 원본이 그대로 나와요. 오브젝트를 누르면 선택돼요. 끌어서 옮기고, 휠이나 아래 슬라이더로 크기와 각도를 바꿔요.</p></div>
+<div class="stage"><div style="position:relative"><svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg><svg id="tv" xmlns="http://www.w3.org/2000/svg" style="display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;background:#fff;border-radius:4px"></svg></div><p class="hint">변주를 0으로 두고 원본 색을 켜면 토르소 배경 원본이 그대로 나와요. 오브젝트를 누르면 선택돼요. 끌어서 옮기고, 휠이나 아래 슬라이더로 크기와 각도를 바꿔요.</p></div>
 <div class="side">
 <div class="card"><h2>생성</h2>
 <div class="row"><button class="p" id="bNew">새 컴포지션</button><button id="bPos">재분배</button><button id="bCol">다시 채색</button><button id="bObj">오브젝트 교체</button></div>
@@ -56,6 +56,14 @@ textarea{width:100%;height:70px;font:11px/1.3 ui-monospace,monospace;background:
 <div class="row"><label>크기</label><input type="range" id="rS" min="0.02" max="3" step="0.01"><label>각도</label><input type="range" id="rR" min="-180" max="180" step="1"></div>
 <div class="row" id="selCols"></div>
 <div class="row"><button id="bFront">맨 앞</button><button id="bBack">맨 뒤</button><button id="bFlip">뒤집기</button><button id="bDup">복제</button><button id="bSwap">다른 모양</button><button id="bDel">삭제</button></div></div>
+<div class="card"><h2>스크린톤 (흑백 · 펜 플로터)</h2>
+<div class="row"><label><input type="checkbox" id="cTn"> 스크린톤으로 보기</label><label>톤 종류</label><select id="sTk"><option value="mix">망점과 선 섞기</option><option value="dot">망점만</option><option value="line">선만</option></select></div>
+<div class="row"><label>망점 간격</label><input type="range" id="rTp" min="3" max="18" step="0.5" value="7"><label>각도</label><input type="range" id="rTa" min="0" max="90" step="5" value="45"></div>
+<div class="row"><label>밝기</label><input type="range" id="rTb" min="-0.4" max="0.4" step="0.02" value="0"><label>대비</label><input type="range" id="rTc" min="0.5" max="2.2" step="0.05" value="1"></div>
+<div class="row"><label><input type="checkbox" id="cTk"> 검정 채우기</label><label><input type="checkbox" id="cTw"> 바탕은 흰색</label><label><input type="checkbox" id="cTi"> 안쪽 선</label></div>
+<div class="row"><label>출력 가로 mm</label><input type="number" id="nTw" min="20" max="2000" step="1" value="200" style="width:74px"><label>펜 굵기 mm</label><input type="number" id="nTn" min="0.05" max="3" step="0.05" value="0.3" style="width:64px"><button id="bPlot">플로터 SVG 저장</button></div>
+<p class="hint" id="tnInfo"></p>
+<p class="hint">색의 밝기에 따라 흰색 → 망점(작게 → 크게) → 검정으로 바뀌어요. 파랑·보라 계열은 망점 대신 선으로 깔려요. 가려진 부분의 선은 지워진 상태로 저장돼요.</p></div>
 <div class="card"><h2>형태 다듬기 <span class="hint" id="shpWho"></span></h2>
 <div class="row"><label>끝 뾰족하게</label><input type="range" id="rSp" min="-0.5" max="1" step="0.05" value="0"></div>
 <div class="row"><label>곡선 조이기</label><input type="range" id="rTn" min="-0.5" max="1" step="0.05" value="0"></div>
@@ -144,11 +152,62 @@ function refine(o,g0,all){const A=axisOf(o),lg=LONG[o.c],e=lg?Math.max(0,Math.mi
 const shp=t=>t.g&&(t.g[0]||t.g[1]||t.g[2])?refine(LIB[t.o],t.g,t.ga):null;
 const applyShp=c=>{if(S.shp&&S.shp.some(v=>v))c.it.forEach(t=>{t.g=S.shp.slice();t.ga=1});return c};
 const cv=$('#cv');
+const tv=$('#tv');let tnT=0,tnRes=null;
+const TND={on:false,kind:'mix',pitch:7,ang:45,br:0,ct:1,blk:true,bgw:true,inner:true,wmm:200,pen:0.3};
+function tnS(){if(!S.tn)S.tn=Object.assign({},TND);for(const k in TND)if(S.tn[k]===undefined)S.tn[k]=TND[k];return S.tn}
+function tnSched(){const T=tnS();clearTimeout(tnT);if(!T.on){tv.style.display='none';$('#tnInfo').textContent='';return}tnT=setTimeout(tnRun,140)}
+function tnRun(){const T=tnS();if(!T.on||drag)return;const c=comp;tnRes=plot(c,T);tv.setAttribute('viewBox',`0 0 ${c.W} ${c.H}`);let h=plotSvg(c,T,tnRes,false);
+ if(sel>=0&&c.it[sel]){const t=c.it[sel],o=LIB[t.o];h+=`<g transform="translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s})"><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#06f" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}"/></g>`}
+ tv.innerHTML=h;tv.style.display='block';const R=tnRes;$('#tnInfo').textContent=`윤곽선 ${R.out.length}개 · 망점 ${R.dots.length}개 · 톤 선 ${R.ln.length}개 · 검정 채움 선 ${R.bk.length}개 · 펜이 긋는 길이 약 ${(R.len*T.wmm/c.W/1000).toFixed(1)} m (가로 ${T.wmm}mm 기준)`}
+function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc),cn=document.createElement('canvas');cn.width=cw;cn.height=ch;
+ const x=cn.getContext('2d',{willReadFrequently:true}),tc=document.createElement('canvas').getContext('2d'),parts=[],key=new Map(),geo=[];
+ const tone=cs=>{tc.fillStyle='#000';tc.fillStyle=cs;const h=tc.fillStyle,r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16),L=(.299*r+.587*g+.114*b)/255;
+  let lv=Math.max(0,Math.min(5,Math.floor((((1-L)-.5)*T.ct+.5-T.br)*6)));if(lv==5&&!T.blk)lv=4;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let hu=0;if(mx>mn){hu=mx==r?((g-b)/(mx-mn)+6)%6:mx==g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hu*=60}
+  return{lv,k:T.kind=='dot'?0:T.kind=='line'?1:(mx-mn>40&&hu>165&&hu<290?1:0)}};
+ const add=(i,j,cs)=>{const id=parts.length;let v=(Math.imul(id+7,0x9E3779B1)>>>8)&0xffffff;while(!v||key.has(v))v=(v+0x10101)&0xffffff;key.set(v,id);const tn=tone(cs);parts.push({i,j,lv:tn.lv,k:tn.k});x.fillStyle=`rgb(${v&255},${v>>8&255},${v>>16&255})`;return id};
+ add(-1,0,T.bgw?'#ffffff':c.bg);if(T.bgw)parts[0].lv=0;x.fillRect(0,0,cw,ch);
+ c.it.forEach((t,i)=>{const o=LIB[t.o],G=shp(t);x.setTransform(sc,0,0,sc,0,0);x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.scale(t.s*t.f,t.s);
+  o.p.forEach((p,j)=>{const d=G?G[j]:p.d,id=add(i,j,fillOf(t,p));x.fill(new Path2D(d),'evenodd');geo.push({id,d,t,cl:o.c=='방울무리'})})});
+ const D=new Uint32Array(x.getImageData(0,0,cw,ch).data.buffer),ID=new Int32Array(cw*ch);let lk=-1,li=-1;for(let n=0;n<ID.length;n++){const k=D[n]&0xffffff;if(k!==lk){lk=k;const r=key.get(k);li=r===undefined?-1:r}ID[n]=li}
+ const at=(px,py)=>{const X=Math.floor(px*sc),Y=Math.floor(py*sc);return X<0||Y<0||X>=cw||Y>=ch?-2:ID[Y*cw+X]};
+ const A=T.ang*Math.PI/180,pt=T.pitch,R=Math.hypot(W,H)/2+pt*2,cx=W/2,cy=H/2,RR=[0,.13,.21,.30,.40,.40],dots=[],pu=T.pen/(T.wmm/W);
+ {const ca=Math.cos(A),sa=Math.sin(A);let row=0;for(let v=-R;v<=R;v+=pt,row++){const line=[];for(let u=-R;u<=R;u+=pt){const px=cx+u*ca-v*sa,py=cy+u*sa+v*ca;if(px<0||py<0||px>=W||py>=H)continue;let id=at(px,py);if(id==-1){id=at(px+.6,py);if(id==-1)id=at(px,py+.6)}if(id<0)continue;const q=parts[id];if(q.k||!q.lv||q.lv==5)continue;line.push([px,py,RR[q.lv]*pt])}if(row&1)line.reverse();for(const e of line)dots.push(e)}}
+ const fam=[[pt*1.5,A,q=>q.k&&q.lv==1,'ln'],[pt,A,q=>q.k&&q.lv==2,'ln'],[pt*.7,A,q=>q.k&&(q.lv==3||q.lv==4),'ln'],[pt*.7,A+Math.PI/2,q=>q.k&&q.lv==4,'ln'],[Math.max(.6,pu*.85),A,q=>q.lv==5,'bk']],segs={ln:[],bk:[]};
+ for(const f of fam){const ok=parts.map(f[2]);if(!ok.some(Boolean))continue;const c2=Math.cos(f[1]),s2=Math.sin(f[1]);let ln=0;
+  for(let v=-R;v<=R;v+=f[0],ln++){let run=null,rs=[];for(let u=-R;u<=R;u+=.5){const px=cx+u*c2-v*s2,py=cy+u*s2+v*c2,id=at(px,py),on=id==-1?!!run:(id>=0&&ok[id]);if(on){if(!run)run=[px,py,px,py];else{run[2]=px;run[3]=py}}else if(run){rs.push(run);run=null}}
+   if(run)rs.push(run);rs=rs.filter(r=>Math.hypot(r[2]-r[0],r[3]-r[1])>=1.2);if(ln&1)rs=rs.reverse().map(r=>[r[2],r[3],r[0],r[1]]);for(const r of rs)segs[f[3]].push(r)}}
+ let out=[];const dl=.8,num=s=>s!==undefined&&!/[MLCZ]/.test(s);
+ for(const g of geo){const me=g.id,q=parts[me],t=g.t;if(!T.inner&&q.j>0&&!g.cl)continue;const rd=t.r*Math.PI/180,co=Math.cos(rd),si=Math.sin(rd),sx=t.s*t.f,sy=t.s,X=(a,b)=>[a*sx*co-b*sy*si+t.x,a*sx*si+b*sy*co+t.y];
+  const tk=g.d.match(/[MLCZ]|-?\d+\.?\d*/g),subs=[];let i=0,cur=null,st=null,sub=null;
+  while(i<tk.length){const cm=tk[i++];if(cm=='Z'){if(sub&&st){sub.push(st);cur=st}}
+   else if(cm=='M'){cur=X(+tk[i],+tk[i+1]);i+=2;st=cur;sub=[cur];subs.push(sub);while(num(tk[i])){cur=X(+tk[i],+tk[i+1]);i+=2;sub.push(cur)}}
+   else if(cm=='L'){do{cur=X(+tk[i],+tk[i+1]);i+=2;if(sub)sub.push(cur)}while(num(tk[i]))}
+   else{do{const p0=cur,p1=X(+tk[i],+tk[i+1]),p2=X(+tk[i+2],+tk[i+3]),p3=X(+tk[i+4],+tk[i+5]);i+=6;const n=Math.max(1,Math.min(16,Math.ceil((Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+Math.hypot(p2[0]-p1[0],p2[1]-p1[1])+Math.hypot(p3[0]-p2[0],p3[1]-p2[1]))/2.5)));
+     for(let k=1;k<=n;k++){const s=k/n,m=1-s,a=m*m*m,b=3*m*m*s,cc=3*m*s*s,d=s*s*s;if(sub)sub.push([a*p0[0]+b*p1[0]+cc*p2[0]+d*p3[0],a*p0[1]+b*p1[1]+cc*p2[1]+d*p3[1]])}cur=p3}while(num(tk[i]))}}
+  const mine=id=>id>=0&&(T.inner?id==me:parts[id].i==q.i);
+  for(const s of subs){if(s.length<2)continue;let pl=null;for(let k=0;k<s.length;k++){const a=s[Math.max(0,k-1)],b=s[Math.min(s.length-1,k+1)],p=s[k];let tx=b[0]-a[0],ty=b[1]-a[1];const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;
+    let A1=at(p[0]-ty*dl,p[1]+tx*dl),B1=at(p[0]+ty*dl,p[1]-tx*dl);if(A1==-1)A1=at(p[0]-ty*dl*1.8,p[1]+tx*dl*1.8);if(B1==-1)B1=at(p[0]+ty*dl*1.8,p[1]-tx*dl*1.8);
+    if(mine(A1)!=mine(B1)&&p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=H){if(!pl){pl=[];out.push(pl)}pl.push(p)}else pl=null}}}
+ const plen=p=>{let l=0;for(let k=1;k<p.length;k++)l+=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]);return l};
+ const dp=(p,e)=>{if(p.length<3)return p;const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const stk=[[0,p.length-1]];while(stk.length){const[a,b]=stk.pop();let mx=0,mi=-1;const ax=p[a][0],ay=p[a][1],bx=p[b][0]-ax,by=p[b][1]-ay,L=Math.hypot(bx,by);for(let k=a+1;k<b;k++){const d=L<1e-6?Math.hypot(p[k][0]-ax,p[k][1]-ay):Math.abs((p[k][0]-ax)*by-(p[k][1]-ay)*bx)/L;if(d>mx){mx=d;mi=k}}if(mx>e){keep[mi]=1;stk.push([a,mi],[mi,b])}}return p.filter((_,k)=>keep[k])};
+ out=out.filter(p=>p.length>1&&plen(p)>=1.5).map(p=>dp(p,.2));
+ if(out.length<3000){const rest=out.slice(),srt=[];let px=0,py=0;while(rest.length){let bi=0,bd=1e18,rv=false;for(let k=0;k<rest.length;k++){const p=rest[k],a=p[0],b=p[p.length-1],d1=(a[0]-px)**2+(a[1]-py)**2,d2=(b[0]-px)**2+(b[1]-py)**2;if(d1<bd){bd=d1;bi=k;rv=false}if(d2<bd){bd=d2;bi=k;rv=true}}const p=rest.splice(bi,1)[0];if(rv)p.reverse();srt.push(p);px=p[p.length-1][0];py=p[p.length-1][1]}out=srt}
+ let len=0;for(const p of out)len+=plen(p);for(const d of dots){for(let r=Math.max(.05,d[2]-pu/2);;r-=pu*.8){len+=6.2832*r;if(r<=pu*.5)break}}for(const k of['ln','bk'])for(const r of segs[k])len+=Math.hypot(r[2]-r[0],r[3]-r[1]);
+ return{out,dots,ln:segs.ln,bk:segs.bk,pu,len}}
+function plotSvg(c,T,P,file){const n=v=>+v.toFixed(2),sw=n(P.pu),L=(id,lab)=>`<g id="${id}"${file?` inkscape:groupmode="layer" inkscape:label="${lab}"`:''} fill="none" stroke="#000" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">`;
+ let s=file?`<svg xmlns="${NS}" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${T.wmm}mm" height="${n(T.wmm*c.H/c.W)}mm" viewBox="0 0 ${c.W} ${c.H}">`:`<rect width="${c.W}" height="${c.H}" fill="#fff"/>`;
+ s+=L('outline','1 outline');for(const p of P.out)s+=`<path d="M${p.map(q=>n(q[0])+','+n(q[1])).join('L')}"/>`;s+='</g>'+L('tone-dots','2 tone dots');
+ for(const d of P.dots){for(let r=Math.max(.05,d[2]-P.pu/2);;r-=P.pu*.8){s+=`<circle cx="${n(d[0])}" cy="${n(d[1])}" r="${n(Math.max(.05,r))}"/>`;if(r<=P.pu*.5)break}}
+ const seg=(a,id,lab)=>{s+='</g>'+L(id,lab);for(let k=0;k<a.length;k+=200)s+=`<path d="${a.slice(k,k+200).map(r=>`M${n(r[0])},${n(r[1])}L${n(r[2])},${n(r[3])}`).join('')}"/>`};
+ seg(P.ln,'tone-lines','3 tone lines');seg(P.bk,'black-fill','4 black fill');return s+'</g>'+(file?'</svg>':'')}
+function tnBind(){const T=tnS(),m={cTn:'on',sTk:'kind',rTp:'pitch',rTa:'ang',rTb:'br',rTc:'ct',cTk:'blk',cTw:'bgw',cTi:'inner',nTw:'wmm',nTn:'pen'};
+ for(const id in m){const el=$('#'+id),k=m[id],ck=el.type=='checkbox';if(ck)el.checked=T[k];else el.value=T[k];const f=()=>{const T=tnS();let v=ck?el.checked:k=='kind'?el.value:+el.value;if(k=='wmm')v=Math.max(20,Math.min(2000,v||200));if(k=='pen')v=Math.max(.05,Math.min(3,v||.3));T[k]=v;save();tnSched()};el.oninput=f;el.onchange=f}}
+
 function svgOf(c,pad){let s=`<svg xmlns="${NS}" viewBox="0 0 ${c.W} ${c.H}" width="${c.W}" height="${c.H}"><defs><clipPath id="cl"><rect width="${c.W}" height="${c.H}"/></clipPath></defs><rect width="${c.W}" height="${c.H}" fill="${c.bg}"/><g clip-path="url(#cl)">`;
  c.it.forEach((t,i)=>{s+=`<g data-i="${i}" transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.r.toFixed(1)}) scale(${(t.s*t.f).toFixed(4)} ${t.s.toFixed(4)})">${(G=>LIB[t.o].p.map((p,j)=>`<path d="${G?G[j]:p.d}" fill="${fillOf(t,p)}" fill-rule="evenodd"/>`).join(''))(shp(t))}</g>`});return s+'</g></svg>'}
 function draw(){const c=comp;cv.setAttribute('viewBox',`0 0 ${c.W} ${c.H}`);let h=svgOf(c).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
  if(sel>=0&&c.it[sel]){const t=c.it[sel],o=LIB[t.o];h+=`<g pointer-events="none" transform="translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s})"><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#000" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}"/><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#fff" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}" stroke-dashoffset="${8/t.s}"/></g>`}
- cv.innerHTML=h;ui()}
+ cv.innerHTML=h;ui();tnSched()}
 function ui(){const t=comp.it[sel],has=!!t;['rS','rR','bFront','bBack','bFlip','bDup','bSwap','bDel'].forEach(i=>$('#'+i).disabled=!has);
  if(has){$('#rS').value=t.s;$('#rR').value=t.r}const G=has?(t.g||[0,0,0]):(S.shp||[0,0,0]);GS.forEach((id,j)=>{$('#'+id).value=G[j]});$('#shpWho').textContent=has?'선택한 오브젝트만':'전체';
  const P=PALS[S.pal]||PALS[DEFP],box=$('#selCols');box.innerHTML='<label>'+(has?'색':'바탕색')+'</label>';
@@ -158,7 +217,7 @@ const push=()=>{hist.push(JSON.stringify(comp));if(hist.length>40)hist.shift()};
 const msg=m=>{$('#msg').textContent=m};
 function pt(e){const m=cv.getScreenCTM().inverse();return{x:e.clientX*m.a+e.clientY*m.c+m.e,y:e.clientX*m.b+e.clientY*m.d+m.f}}
 let drag=null;
-cv.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-i]');sel=g?+g.dataset.i:-1;if(g){push();const p=pt(e),t=comp.it[sel];drag={dx:t.x-p.x,dy:t.y-p.y};cv.setPointerCapture(e.pointerId)}draw()});
+cv.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-i]');sel=g?+g.dataset.i:-1;if(g){push();const p=pt(e),t=comp.it[sel];drag={dx:t.x-p.x,dy:t.y-p.y};tv.style.display='none';cv.setPointerCapture(e.pointerId)}draw()});
 cv.addEventListener('pointermove',e=>{if(!drag||sel<0)return;const p=pt(e),t=comp.it[sel];t.x=p.x+drag.dx;t.y=p.y+drag.dy;const g=cv.querySelector(`g[data-i="${sel}"]`);if(g)g.setAttribute('transform',`translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s*t.f} ${t.s})`)});
 cv.addEventListener('pointerup',()=>{if(drag){drag=null;draw()}});
 cv.addEventListener('wheel',e=>{if(sel<0)return;e.preventDefault();const t=comp.it[sel];if(e.shiftKey)t.r+=e.deltaY>0?4:-4;else t.s=Math.max(.02,t.s*(e.deltaY>0?.94:1.06));draw()},{passive:false});
@@ -166,6 +225,7 @@ $('#rS').oninput=e=>{if(sel>=0){comp.it[sel].s=+e.target.value;draw()}};$('#rR')
 $('#rS').onpointerdown=$('#rR').onpointerdown=()=>push();
 const GS=['rSp','rTn','rSl'];GS.forEach((id,j)=>{const el=$('#'+id);el.onpointerdown=()=>push();el.oninput=()=>{const v=+el.value,set=t=>{t.g=(t.g||[0,0,0]).slice();t.g[j]=v};if(sel>=0){set(comp.it[sel]);delete comp.it[sel].ga}else{comp.it.forEach(t=>{set(t);t.ga=1});S.shp=(S.shp||[0,0,0]).slice();S.shp[j]=v;save()}draw()}});
 $('#bShp0').onclick=()=>{push();if(sel>=0){delete comp.it[sel].g;delete comp.it[sel].ga}else{comp.it.forEach(t=>{delete t.g;delete t.ga});S.shp=[0,0,0];save()}draw()};
+tnBind();$('#bPlot').onclick=()=>{const T=tnS(),P=plot(comp,T),s=plotSvg(comp,T,P,true);dl(new Blob([s],{type:'image/svg+xml'}),stamp().replace('composition','plot')+'.svg',s)};
 const act=(id,f)=>$('#'+id).onclick=()=>{push();f();draw()};
 act('bNew',()=>{comp=gen();sel=-1});act('bPos',()=>{comp=redistribute();sel=-1});act('bCol',()=>recolor(comp));act('bObj',()=>swapObjs());
 act('bFront',()=>{const t=comp.it.splice(sel,1)[0];comp.it.push(t);sel=comp.it.length-1});act('bBack',()=>{const t=comp.it.splice(sel,1)[0];comp.it.unshift(t);sel=0});
@@ -175,7 +235,7 @@ $('#bUndo').onclick=()=>{if(hist.length){comp=JSON.parse(hist.pop());sel=-1;draw
 const bind=(id,k,num)=>{const el=$('#'+id);if(el.type=='checkbox')el.checked=S[k];else el.value=S[k];el.onchange=()=>{S[k]=el.type=='checkbox'?el.checked:num?+el.value:el.value;save();if(k=='pal'){push();recolor(comp);draw()}if(k=='keepc'&&S.keepc){push();orig();draw()}}};
 Object.keys(PALS).forEach(k=>{const o=document.createElement('option');o.textContent=k;$('#sPal').appendChild(o)});
 const bindAll=()=>{bind('sStruct','struct');bind('sFmt','fmt');bind('rDen','den',1);bind('rBig','big',1);bind('sPal','pal');bind('cTxt','txt');bind('rVar','vary',1);bind('cKeep','keepc')};bindAll();
-$('#bReset').onclick=()=>{S=Object.assign({},DEF);save();bindAll();msg('설정을 처음 값으로 돌렸어요.')};
+$('#bReset').onclick=()=>{S=Object.assign({},DEF);save();bindAll();tnBind();tnSched();msg('설정을 처음 값으로 돌렸어요.')};
 function dl(blob,name,text){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();msg(name+' 저장을 시도했어요. 내려받기가 안 되면 아래 칸의 내용을 복사해 쓰세요.')}catch(e){msg('내려받기가 막혀 있어요.')}
  if(text){const o=$('#out');o.hidden=false;o.value=text;if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>msg('SVG를 클립보드에 복사했어요. 내려받기도 시도했어요.')).catch(()=>{})}}
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`composition_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
@@ -190,6 +250,6 @@ function drawLib(){const tb=$('#tabs');tb.innerHTML='';CATS.forEach(c=>{const b=
   b.onpointerdown=()=>{long=false;tm=setTimeout(()=>{long=true;tog()},550)};b.onpointerup=b.onpointerleave=()=>clearTimeout(tm);b.oncontextmenu=e=>{e.preventDefault();clearTimeout(tm);if(!long)tog()};
   b.onclick=()=>{if(long)return;push();const P=PALS[S.pal];comp.it.push({o:o.i,x:comp.W/2,y:comp.H/2,s:Math.min(comp.W,comp.H)*.4/1000,r:0,f:1,k:ROLE[o.c]||0,c:pk(P.c),oc:!!o.p[0].c,g:(S.shp||[0,0,0]).slice(),ga:1});sel=comp.it.length-1;draw()};L.appendChild(b)});
  if(all.length>libN){const m=document.createElement('button');m.textContent='+'+(all.length-libN);m.title='더 보기';m.style.background='var(--chip)';m.onclick=()=>{libN+=240;drawLib()};L.appendChild(m)}}
-comp=gen();draw();drawLib();drawKeep();window.CE={gen,svgOf,get comp(){return comp}};
+comp=gen();draw();drawLib();drawKeep();window.CE={gen,svgOf,plot,plotSvg,LIB,get comp(){return comp},get S(){return S},get sel(){return sel}};
 </script>
 </body></html>
