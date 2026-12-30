@@ -219,7 +219,7 @@ function plotSvg(c,T,P,file){const n=v=>+v.toFixed(2),g=page(c,T),km=T.wmm/c.W,G
  let s=file?`<svg xmlns="${NS}" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(g.pw)}mm" height="${n(g.ph)}mm" viewBox="0 0 ${n(g.pw/g.k)} ${n(g.ph/g.k)}"><g transform="translate(${n(g.ox)} ${n(g.oy)})">`:`<rect width="${c.W}" height="${c.H}" fill="#fff"/>`;
  const pens=P.use?Object.keys(P.use).map(Number).sort((a,b)=>a-b):[T.pen];
  pens.forEach((p,pi)=>{const w=p/km,id='pen'+String(p).replace('.','_');s+=G(id,`${pi+1} pen ${p}mm`,w,true);
-  const mk=marks(c,Object.assign({},T,{frame:T.frame&&p==T.pen,reg:T.reg&&file}),g,w);if(mk)s+=G(id+'-marks',p==T.pen?'frame and register':'register',w)+mk+'</g>';
+  const mk=p==T.pen?marks(c,Object.assign({},T,{reg:T.reg&&file}),g,w):'';if(mk)s+=G(id+'-marks','frame and register',w)+mk+'</g>';
   if(p==T.pen){s+=G(id+'-outline','outline',w);for(const q of P.out)s+=`<path d="M${q.map(v=>n(v[0])+','+n(v[1])).join('L')}"/>`;s+='</g>';
    if(!P.use){s+=G(id+'-dots','tone dots',w);for(const d of P.dots){for(let r=Math.max(.05,d[2]-P.pu/2);;r-=P.pu*.8){s+=`<circle cx="${n(d[0])}" cy="${n(d[1])}" r="${n(Math.max(.05,r))}"/>`;if(r<=P.pu*.5)break}}s+='</g>'}
    const seg=(a,sid,lab)=>{s+=G(id+sid,lab,w);for(let k=0;k<a.length;k+=200)s+=`<path d="${a.slice(k,k+200).map(r=>`M${n(r[0])},${n(r[1])}L${n(r[2])},${n(r[3])}`).join('')}"/>`;s+='</g>'};seg(P.ln,'-lines','tone lines');seg(P.bk,'-black','black fill')}
