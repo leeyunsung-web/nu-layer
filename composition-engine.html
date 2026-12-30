@@ -244,9 +244,9 @@ const push=()=>{hist.push(JSON.stringify(comp));if(hist.length>40)hist.shift()};
 const msg=m=>{$('#msg').textContent=m};
 function pt(e){const m=cv.getScreenCTM().inverse();return{x:e.clientX*m.a+e.clientY*m.c+m.e,y:e.clientX*m.b+e.clientY*m.d+m.f}}
 let drag=null;
-cv.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-i]');sel=g?+g.dataset.i:-1;if(g){push();const p=pt(e),t=comp.it[sel];drag={dx:t.x-p.x,dy:t.y-p.y};tv.style.display='none';cv.setPointerCapture(e.pointerId)}draw()});
-cv.addEventListener('pointermove',e=>{if(!drag||sel<0)return;const p=pt(e),t=comp.it[sel];t.x=p.x+drag.dx;t.y=p.y+drag.dy;const g=cv.querySelector(`g[data-i="${sel}"]`);if(g)g.setAttribute('transform',`translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s*t.f} ${t.s})`)});
-cv.addEventListener('pointerup',()=>{if(drag){drag=null;draw()}});
+cv.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-i]');sel=g?+g.dataset.i:-1;if(g){push();const p=pt(e),t=comp.it[sel];drag={dx:t.x-p.x,dy:t.y-p.y};cv.setPointerCapture(e.pointerId)}draw()});
+cv.addEventListener('pointermove',e=>{if(!drag||sel<0)return;tv.style.display='none';const p=pt(e),t=comp.it[sel];t.x=p.x+drag.dx;t.y=p.y+drag.dy;const g=cv.querySelector(`g[data-i="${sel}"]`);if(g)g.setAttribute('transform',`translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s*t.f} ${t.s})`)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,()=>{if(drag){drag=null;draw()}}));
 cv.addEventListener('wheel',e=>{if(sel<0)return;e.preventDefault();const t=comp.it[sel];if(e.shiftKey)t.r+=e.deltaY>0?4:-4;else t.s=Math.max(.02,t.s*(e.deltaY>0?.94:1.06));draw()},{passive:false});
 $('#rS').oninput=e=>{if(sel>=0){comp.it[sel].s=+e.target.value;draw()}};$('#rR').oninput=e=>{if(sel>=0){comp.it[sel].r=+e.target.value;draw()}};
 $('#rS').onpointerdown=$('#rR').onpointerdown=()=>push();
