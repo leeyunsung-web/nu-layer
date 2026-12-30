@@ -94,7 +94,8 @@ const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|see
 const rr=(a,b)=>a+(b-a)*R(),ri=(a,b)=>Math.floor(rr(a,b+1)),pk=a=>a[Math.floor(R()*a.length)];
 const pool=c=>{const v=(BY[c]||[]).filter(o=>S.lines||!o.ln),a=v.filter(o=>!OFF[o.id]);return a.length?a:v.length?v:(BY[c]||[])};
 const GMAP=['생성 별','생성 별','생성 스파크','생성 스파크','생성 스파크','생성 십자빛'],gmap=c=>c=='별'&&S.gen!='old'&&(S.gen!='mix'||R()<.5)?pk(GMAP):c;
-const pick=(...cs)=>{cs=cs.map(gmap);const ok=cs.filter(c=>pool(c).length);return ok.length?pk(pool(pk(ok))).i:0};
+const FXS=['폭발','소용돌이','덩어리','젤리','줄기','애니 이펙트'];
+const pick=(...cs)=>{if(cs.some(c=>FXS.includes(c)))cs=FXS.concat(cs.filter(c=>!FXS.includes(c)));cs=cs.map(gmap);const ok=cs.filter(c=>pool(c).length);return ok.length?pk(pool(pk(ok))).i:0};
 const hx=c=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function shade(col,t){if(!t)return col;const c=rgbOf(col),k=Math.min(1,Math.abs(t)*1.7),to=t>0?[255,255,255]:[26,16,48];return hx(c.map((v,i)=>v+(to[i]-v)*k))}
