@@ -242,7 +242,8 @@ function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc
   const mine=id=>id>=0&&(T.inner?id==me:parts[id].i==q.i);
   for(const s of subs){if(s.length<2)continue;let pl=null;for(let k=0;k<s.length;k++){const a=s[Math.max(0,k-1)],b=s[Math.min(s.length-1,k+1)],p=s[k];let tx=b[0]-a[0],ty=b[1]-a[1];const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;
     let A1=at(p[0]-ty*dl,p[1]+tx*dl),B1=at(p[0]+ty*dl,p[1]-tx*dl);if(A1==-1)A1=at(p[0]-ty*dl*1.8,p[1]+tx*dl*1.8);if(B1==-1)B1=at(p[0]+ty*dl*1.8,p[1]-tx*dl*1.8);
-    if(mine(A1)!=mine(B1)&&p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=H){if(!pl){pl=[];if(t.lw&&t.lw!=T.pen)pl.w=t.lw;out.push(pl)}pl.push(p)}else pl=null}}}
+    let vis=mine(A1)!=mine(B1);if(!vis&&A1==B1&&A1>=0&&!mine(A1)){const C1=at(p[0],p[1]);vis=C1!=A1&&(C1==-1||mine(C1))}
+    if(vis&&p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=H){if(!pl){pl=[];if(t.lw&&t.lw!=T.pen)pl.w=t.lw;out.push(pl)}pl.push(p)}else pl=null}}}
  const plen=p=>{let l=0;for(let k=1;k<p.length;k++)l+=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]);return l};
  const dp=(p,e)=>{if(p.length<3)return p;const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const stk=[[0,p.length-1]];while(stk.length){const[a,b]=stk.pop();let mx=0,mi=-1;const ax=p[a][0],ay=p[a][1],bx=p[b][0]-ax,by=p[b][1]-ay,L=Math.hypot(bx,by);for(let k=a+1;k<b;k++){const d=L<1e-6?Math.hypot(p[k][0]-ax,p[k][1]-ay):Math.abs((p[k][0]-ax)*by-(p[k][1]-ay)*bx)/L;if(d>mx){mx=d;mi=k}}if(mx>e){keep[mi]=1;stk.push([a,mi],[mi,b])}}return p.filter((_,k)=>keep[k])};
  out=out.filter(p=>p.length>1&&plen(p)>=1.5).map(p=>{const r=dp(p,.2);if(p.w)r.w=p.w;return r});
@@ -314,7 +315,8 @@ cv.addEventListener('pointerdown',e=>{popAt=[e.clientX,e.clientY];popShut=-2},tr
  $('#pOl').onchange=()=>{push();up(t=>t.ol=$('#pOl').checked)()};$('#pTn').onchange=()=>{push();up(t=>t.tn=$('#pTn').checked)()};
  $('#pLw').onfocus=()=>push();$('#pLw').oninput=$('#pLw').onchange=up(t=>{const v=+$('#pLw').value;if(v>=.05&&v<=5){t.lw=v;if(t.ol===undefined&&!tnS().on)t.ol=true}});
  $('#pTd').onpointerdown=()=>push();$('#pTd').oninput=up(t=>t.td=+$('#pTd').value);
- $('#pR').onclick=()=>{push();up(t=>{delete t.ol;delete t.lw;delete t.tn;delete t.td})()};$('#pX').onclick=()=>{popShut=sel;pop.hidden=true};
+ $('#pR').onclick=()=>{push();up(t=>{delete t.ol;delete t.lw;delete t.tn;delete t.td})()};$('#pX').onclick=()=>{sel=-1;draw()};
+ document.addEventListener('pointerdown',e=>{if(sel<0||e.target.closest('.card,#pop,#cv,#zb,#nav,.spl,#vh'))return;sel=-1;draw()},true);
  const h=pop.querySelector('.ph');let d=null;h.onpointerdown=e=>{if(e.target.id=='pX')return;d=[e.clientX-pop.offsetLeft,e.clientY-pop.offsetTop];h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(d){pop.style.left=(e.clientX-d[0])+'px';pop.style.top=(e.clientY-d[1])+'px'}};h.onpointerup=h.onpointercancel=()=>d=null}
 const SK=(t,c)=>t.ol===true?` stroke="#000" stroke-width="${((t.lw||tnS().pen)/page(c,tnS()).k/Math.abs(t.s)).toFixed(2)}" stroke-linejoin="round"`:'';
 /* movable cards */
