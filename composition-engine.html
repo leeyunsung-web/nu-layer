@@ -99,7 +99,7 @@ textarea{width:100%;height:70px;font:11px/1.3 ui-monospace,monospace;background:
 <div class="row"><label>밝기</label><input type="range" id="rTb" min="-0.4" max="0.4" step="0.02" value="0"><label>대비</label><input type="range" id="rTc" min="0.5" max="2.2" step="0.05" value="1"></div>
 <div class="row"><label><input type="checkbox" id="cTt"> 망점</label><label><input type="checkbox" id="cTk"> 검정 채우기</label><label><input type="checkbox" id="cTw"> 바탕은 흰색</label><label><input type="checkbox" id="cTi"> 안쪽 선</label></div>
 <div class="row"><label>망점 찍는 법</label><select id="sTd"><option value="dab">펜 굵기로 한 번씩 찍기 (굵기별 레이어)</option><option value="ring">펜 하나로 원 그려 채우기</option></select><label hidden>펜 개수</label><select id="sTq" hidden><option value="1">1자루</option><option value="2">2자루</option><option value="3">3자루</option></select><label>바꿔 쓸 펜 mm</label><input type="text" id="tTs" value="0.3,0.5,0.8,1.0,1.5,2.0" style="width:130px"></div>
-<div class="row"><label>펜 굵기 mm (선·망점 전체)</label><input type="number" id="nTn" min="0.05" max="3" step="0.05" value="0.3" style="width:64px"><button id="bPlot">플로터 SVG 저장</button></div>
+<div class="row"><label>펜 굵기 mm (선·망점 전체)</label><input type="number" id="nTn" min="0.05" max="3" step="0.05" value="0.3" style="width:64px"><label title="한 묶음이 이 시간을 넘지 않게 레이어를 나눠 저장해요. 0이면 나누지 않아요.">나눠 저장 (분, 0=안 나눔)</label><input type="number" id="nTc" min="0" max="240" step="1" value="0" style="width:60px"><button id="bPlot">플로터 SVG 저장</button></div>
 <p class="hint" id="tnInfo"></p>
 <p class="hint">색의 밝기에 따라 흰색 → 망점(작게 → 크게) → 검정으로 바뀌어요. 파랑·보라 계열은 망점 대신 선으로 깔려요. 가려진 부분의 선은 지워진 상태로 저장돼요.</p></div>
 <div class="card"><h2>형태 다듬기 <span class="hint" id="shpWho"></span></h2>
@@ -200,7 +200,7 @@ const LG=(p,j)=>p.g!==undefined?p.g:j;
 const applyShp=c=>{c.bg='#ffffff';c.it.forEach(t=>{if(LIB[t.o].c=='생성 별'){t.r=0;t.f=1}});if(S.shp&&S.shp.some(v=>v))c.it.forEach(t=>{t.g=S.shp.slice();t.ga=1});return c};
 const cv=$('#cv');
 const tv=$('#tv');let tnT=0,tnRes=null;
-const TND={tone:true,on:false,kind:'mix',pitch:7,ang:45,br:0,ct:1,blk:true,bgw:true,inner:true,wmm:200,pen:0.3,paper:'A4',mg:10,frame:false,reg:false,dot:'dab',npen:3,gw:0,gh:0,pens:'0.3,0.5,0.8,1.0,1.5,2.0'};
+const TND={chunk:0,tone:true,on:false,kind:'mix',pitch:7,ang:45,br:0,ct:1,blk:true,bgw:true,inner:true,wmm:200,pen:0.3,paper:'A4',mg:10,frame:false,reg:false,dot:'dab',npen:3,gw:0,gh:0,pens:'0.3,0.5,0.8,1.0,1.5,2.0'};
 function page(c,T){if(T.paper=='free'){const k=T.wmm/c.W,m=T.reg?Math.max(T.mg,8):0;return{pw:T.wmm+2*m,ph:T.wmm*c.H/c.W+2*m,k,ox:m/k,oy:m/k}}
  const d=T.paper=='A3'?[297,420]:[210,297],land=c.W>c.H,pw=land?d[1]:d[0],ph=land?d[0]:d[1],k=T.gw>0?T.gw/c.W:Math.min((pw-2*T.mg)/c.W,(ph-2*T.mg)/c.H);return{pw,ph,k,ox:(pw/k-c.W)/2,oy:(ph/k-c.H)/2}}
 function eff(c,T){return Object.assign({},T,{wmm:page(c,T).k*c.W})}
@@ -215,7 +215,7 @@ function tnSched(){const T=tnS();if(comp)layoutPaper();clearTimeout(tnT);if(!T.o
 function tnRun(){const T=eff(comp,tnS());if(!T.on)return;const c=comp;tnRes=plot(c,T);tv.setAttribute('viewBox',`0 0 ${c.W} ${c.H}`);let h=plotSvg(c,T,tnRes,false);
  if(sel>=0&&c.it[sel]){const t=c.it[sel],o=LIB[t.o];h+=`<g transform="translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s})"><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#06f" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}"/></g>`}
  tv.innerHTML=h;tv.style.display='block';$('#tnInfo').textContent=tnText(c,T,tnRes)}
-function tnText(c,T,R){const g=page(c,T),f=v=>+v.toFixed(1);let s=`종이 ${T.paper=='free'?'자유':T.paper} ${f(g.ph)} × ${f(g.pw)} mm (세로 × 가로) · 그림 ${f(g.k*c.H)} × ${f(g.k*c.W)} mm · 윤곽선 ${R.out.length}개 · 망점 ${R.dots.length}개 · 톤 선 ${R.ln.length}개 · 검정 채움 선 ${R.bk.length}개 · 펜이 긋는 길이 약 ${(R.len*g.k/1000).toFixed(1)} m`;
+function tnText(c,T,R){const g=page(c,T),f=v=>+v.toFixed(1);let s=`종이 ${T.paper=='free'?'자유':T.paper} ${f(g.ph)} × ${f(g.pw)} mm (세로 × 가로) · 그림 ${f(g.k*c.H)} × ${f(g.k*c.W)} mm · 윤곽선 ${R.out.length}개 · 망점 ${R.dots.length}개 · 톤 선 ${R.ln.length}개 · 검정 채움 선 ${R.bk.length}개 · 펜이 긋는 길이 약 ${(R.len*g.k/1000).toFixed(1)} m`;{const cnt=R.out.length+R.dots.length+R.ln.length+R.bk.length,mins=(R.len*g.k+12*cnt)/55/60;s+=` · 예상 시간 약 ${mins<1?'1분 안쪽':Math.round(mins)+'분'} (초당 55mm 기준)`;if(T.chunk>0)s+=` · 저장할 때 약 ${T.chunk}분씩 나눠요`;else if(cnt>8000)s+=` · 한 번에 보내기엔 많아요 (찍고 긋는 횟수 ${cnt}번). "나눠 저장"에 10~15분쯤 넣으면 USB 끊김을 줄일 수 있어요`}
  const lw={};R.out.forEach(q=>{if(q.w)lw[q.w]=(lw[q.w]||0)+1});const ps=[...new Set(Object.keys(R.use||{[T.pen]:0}).map(Number).concat(Object.keys(lw).map(Number)))].sort((a,b)=>a-b);
  s+=` · 필요한 펜 ${ps.length}자루: `+ps.map(p=>`${p}mm (${[p==T.pen?'기본 선':'',lw[p]?'굵기 바꾼 선 '+lw[p]+'개':'',R.use&&R.use[p]?'점 '+R.use[p]+'개':''].filter(Boolean).join(' + ')})`).join(', ');
  if(R.use){if(R.off)s+=` · 가진 펜과 0.15mm 넘게 차이 나는 점 ${R.off}개 (가장 가까운 펜으로 찍어요)`}else s+=' · 점은 선 펜으로 원을 그려서 채워요';return s}
@@ -238,7 +238,8 @@ function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc
   const cand=penList(T).filter(p=>!base.includes(p)),N=Math.max(1,Math.min(3,T.npen||3)),cost=S=>{let e=0;for(const w in hist){let m=1e9;for(const p of S)m=Math.min(m,Math.abs(p-w));e+=m*hist[w]}return e};let pl=base.slice(),bc=cost(pl);
   pl=[T.pen];
   const cls=new Map();cnt.forEach((n,id)=>{const q=parts[id],ti=c.it[q.i]||0,want=2*RR[q.lv]*pt*km;let b=+ti.dp||0;if(!b){b=pl[0];for(const p of pl)if(Math.abs(p-want)<Math.abs(b-want))b=p}cls.set(id,{b,pc:+(pt*Math.max(.3,Math.min(2.5,b/want))).toFixed(3)})});
-  use={};use[T.pen]=0;for(const pc of[...new Set([...cls.values()].map(v=>v.pc))])scan(pc,(q,px,py,id)=>{const v=cls.get(id);if(!v||v.pc!=pc)return null;use[v.b]=(use[v.b]||0)+1;return[px,py,v.b/2/km,v.b]})}
+  use={};use[T.pen]=0;for(const pc of[...new Set([...cls.values()].map(v=>v.pc))])scan(pc,(q,px,py,id)=>{const v=cls.get(id);if(!v||v.pc!=pc)return null;use[v.b]=(use[v.b]||0)+1;return[px,py,v.b/2/km,v.b]});
+  {const ca=Math.cos(A),sa=Math.sin(A);for(const d of dots){d.u=d[0]*ca+d[1]*sa;d.v=Math.round((-d[0]*sa+d[1]*ca)*20)/20}dots.sort((a,b)=>a.v-b.v||a.u-b.u);let i=0,row=0;while(i<dots.length){let j=i;while(j<dots.length&&dots[j].v==dots[i].v)j++;if(row&1){const r=dots.slice(i,j).reverse();for(let k=0;k<r.length;k++)dots[i+k]=r[k]}row++;i=j}}}
  const fam=[[pt*1.5,A,q=>q.k&&q.lv==1,'ln'],[pt,A,q=>q.k&&q.lv==2,'ln'],[pt*.7,A,q=>q.k&&(q.lv==3||q.lv==4),'ln'],[pt*.7,A+Math.PI/2,q=>q.k&&q.lv==4,'ln'],[Math.max(.6,pu*.85),A,q=>q.lv==5,'bk']],segs={ln:[],bk:[]};
  for(const f of fam){const ok=parts.map(f[2]);if(!ok.some(Boolean))continue;const c2=Math.cos(f[1]),s2=Math.sin(f[1]);let ln=0;
   for(let v=-R;v<=R;v+=f[0],ln++){let run=null,rs=[];for(let u=-R;u<=R;u+=.5){const px=cx+u*c2-v*s2,py=cy+u*s2+v*c2,id=at(px,py),on=id==-1?!!run:(id>=0&&ok[id]);if(on){if(!run)run=[px,py,px,py];else{run[2]=px;run[3]=py}}else if(run){rs.push(run);run=null}}
@@ -269,20 +270,24 @@ function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc
  if(out.length<3000){const rest=out.slice(),srt=[];let px=0,py=0;while(rest.length){let bi=0,bd=1e18,rv=false;for(let k=0;k<rest.length;k++){const p=rest[k],a=p[0],b=p[p.length-1],d1=(a[0]-px)**2+(a[1]-py)**2,d2=(b[0]-px)**2+(b[1]-py)**2;if(d1<bd){bd=d1;bi=k;rv=false}if(d2<bd){bd=d2;bi=k;rv=true}}const p=rest.splice(bi,1)[0];if(rv)p.reverse();srt.push(p);px=p[p.length-1][0];py=p[p.length-1][1]}out=srt}
  let len=0;for(const p of out)len+=plen(p);if(!use)for(const d of dots){for(let r=Math.max(.05,d[2]-pu/2);;r-=pu*.8){len+=6.2832*r;if(r<=pu*.5)break}}for(const k of['ln','bk'])for(const r of segs[k])len+=Math.hypot(r[2]-r[0],r[3]-r[1]);
  return{out,dots,ln:segs.ln,bk:segs.bk,pu,len,use,off}}
-function plotSvg(c,T,P,file){const n=v=>+v.toFixed(2),g=page(c,T),km=T.wmm/c.W,G=(id,lab,w,top)=>`<g id="${id}"${file?` inkscape:groupmode="layer" inkscape:label="${lab}"`:''}${top?'':` fill="none" stroke="#000" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"`}>`;
+function plotSvg(c,T,P,file){const n=v=>+v.toFixed(2),g=page(c,T),km=T.wmm/c.W,LIFT=12,SPD=55,G=(id,lab,w,top)=>`<g id="${id}"${file?` inkscape:groupmode="layer" inkscape:label="${lab}"`:''}${top?'':` fill="none" stroke="#000" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"`}>`;
  let s=file?`<svg xmlns="${NS}" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(g.pw)}mm" height="${n(g.ph)}mm" viewBox="0 0 ${n(g.pw/g.k)} ${n(g.ph/g.k)}"><g transform="translate(${n(g.ox)} ${n(g.oy)})">`:`<rect width="${c.W}" height="${c.H}" fill="#fff"/>`;
+ const lim=file&&T.chunk>0?T.chunk*60*SPD:0,tm=wk=>{const m=wk/SPD/60;return m<1?'1분 안쪽':'약 '+Math.round(m)+'분'};plotSvg.info=[];
+ const emit=(sid,lab,w,items)=>{if(!items.length)return;let tot=0;for(const it of items)tot+=it.wk;const N=lim&&tot>lim?Math.ceil(tot/lim):1,want=tot/N,groups=[];let cur=[],acc=0;items.forEach((it,i)=>{cur.push(it);acc+=it.wk;if(groups.length<N-1&&acc>=want&&items.length-i-1>=N-groups.length-1){groups.push([cur,acc]);cur=[];acc=0}});if(cur.length)groups.push([cur,acc]);
+  groups.forEach((gr,gi)=>{const many=groups.length>1,L=many?`${lab} ${gi+1}/${groups.length} · ${tm(gr[1])}`:lab;if(file)plotSvg.info.push([L,gr[1]/SPD/60,gr[0].length]);s+=G(many?sid+'-'+(gi+1):sid,L,w);let buf='';let k=0;for(const it of gr[0]){if(it.raw){s+=it.raw;continue}buf+=it.d;if(++k%200==0){s+=`<path d="${buf}"/>`;buf=''}}if(buf)s+=`<path d="${buf}"/>`;s+='</g>'})};
+ const pl=q=>{let l=0;for(let k=1;k<q.length;k++)l+=Math.hypot(q[k][0]-q[k-1][0],q[k][1]-q[k-1][1]);return{d:'M'+q.map(v=>n(v[0])+','+n(v[1])).join('L'),wk:l*km+LIFT}},sg=r=>({d:`M${n(r[0])},${n(r[1])}L${n(r[2])},${n(r[3])}`,wk:Math.hypot(r[2]-r[0],r[3]-r[1])*km+LIFT});
  const ow={};P.out.forEach(q=>{if(q.w)(ow[q.w]=ow[q.w]||[]).push(q)});const pens=[...new Set((P.use?Object.keys(P.use).map(Number):[T.pen]).concat(Object.keys(ow).map(Number)))].sort((a,b)=>a-b);
  pens.forEach((p,pi)=>{const w=p/km,id='pen'+String(p).replace('.','_');s+=G(id,`${pi+1} pen ${p}mm`,w,true);
   const mk=p==T.pen?marks(c,Object.assign({},T,{reg:T.reg&&file}),g,w):'';if(mk)s+=G(id+'-marks','frame and register',w)+mk+'</g>';
-  if(ow[p]){s+=G(id+'-outline2','outline',w);for(const q of ow[p])s+=`<path d="M${q.map(v=>n(v[0])+','+n(v[1])).join('L')}"/>`;s+='</g>'}
-  if(p==T.pen){s+=G(id+'-outline','outline',w);for(const q of P.out)if(!q.w)s+=`<path d="M${q.map(v=>n(v[0])+','+n(v[1])).join('L')}"/>`;s+='</g>';
-   if(!P.use){s+=G(id+'-dots','tone dots',w);for(const d of P.dots){for(let r=Math.max(.05,d[2]-P.pu/2);;r-=P.pu*.8){s+=`<circle cx="${n(d[0])}" cy="${n(d[1])}" r="${n(Math.max(.05,r))}"/>`;if(r<=P.pu*.5)break}}s+='</g>'}
-   const seg=(a,sid,lab)=>{s+=G(id+sid,lab,w);for(let k=0;k<a.length;k+=200)s+=`<path d="${a.slice(k,k+200).map(r=>`M${n(r[0])},${n(r[1])}L${n(r[2])},${n(r[3])}`).join('')}"/>`;s+='</g>'};seg(P.ln,'-lines','tone lines');seg(P.bk,'-black','black fill')}
-  if(P.use&&P.use[p]){const a=P.dots.filter(d=>d[3]==p);s+=G(id+'-dots',`dots x${a.length}`,w);for(let k=0;k<a.length;k+=200)s+=`<path d="${a.slice(k,k+200).map(d=>`M${n(d[0])},${n(d[1])}h.01`).join('')}"/>`;s+='</g>'}
+  if(ow[p])emit(id+'-outline2','outline',w,ow[p].map(pl));
+  if(p==T.pen){emit(id+'-outline','outline',w,P.out.filter(q=>!q.w).map(pl));
+   if(!P.use){const it=[];for(const d of P.dots){let raw='',wk=LIFT;for(let r=Math.max(.05,d[2]-P.pu/2);;r-=P.pu*.8){const rr=Math.max(.05,r);raw+=`<circle cx="${n(d[0])}" cy="${n(d[1])}" r="${n(rr)}"/>`;wk+=6.2832*rr*km;if(r<=P.pu*.5)break}it.push({raw,wk})}emit(id+'-dots','tone dots',w,it)}
+   emit(id+'-lines','tone lines',w,P.ln.map(sg));emit(id+'-black','black fill',w,P.bk.map(sg))}
+  if(P.use&&P.use[p]){const a=P.dots.filter(d=>d[3]==p);let px=null,py=0;emit(id+'-dots',`dots x${a.length}`,w,a.map(d=>{const wk=LIFT+(px==null?0:Math.hypot(d[0]-px,d[1]-py)*km);px=d[0];py=d[1];return{d:`M${n(d[0])},${n(d[1])}h.01`,wk}}))}
   s+='</g>'});
  return s+(file?'</g></svg>':'')}
-function tnBind(){const T=tnS();if(T.tone===undefined)T.tone=true;const m={cTt:'tone',cTn:'on',sTk:'kind',rTp:'pitch',rTa:'ang',rTb:'br',rTc:'ct',cTk:'blk',cTw:'bgw',cTi:'inner',nTw:'wmm',nTn:'pen',sTp:'paper',nTm:'mg',cTf:'frame',cTr:'reg',sTd:'dot',tTs:'pens',sTq:'npen'};
- for(const id in m){const el=$('#'+id),k=m[id],ck=el.type=='checkbox';if(ck)el.checked=T[k];else el.value=T[k];const f=()=>{const T=tnS();let v=ck?el.checked:(k=='kind'||k=='paper'||k=='dot'||k=='pens')?el.value:+el.value;if(k=='mg')v=Math.max(0,Math.min(60,v||0));if(k=='wmm')v=Math.max(20,Math.min(2000,v||200));if(k=='pen')v=Math.max(.05,Math.min(3,v||.3));T[k]=v;save();$('#nTw').disabled=T.paper!='free';tnSched();if(sel>=0)popUi()};el.oninput=f;el.onchange=f}$('#nTw').disabled=T.paper!='free'}
+function tnBind(){const T=tnS();if(T.tone===undefined)T.tone=true;if(T.chunk===undefined)T.chunk=0;const m={nTc:'chunk',cTt:'tone',cTn:'on',sTk:'kind',rTp:'pitch',rTa:'ang',rTb:'br',rTc:'ct',cTk:'blk',cTw:'bgw',cTi:'inner',nTw:'wmm',nTn:'pen',sTp:'paper',nTm:'mg',cTf:'frame',cTr:'reg',sTd:'dot',tTs:'pens',sTq:'npen'};
+ for(const id in m){const el=$('#'+id),k=m[id],ck=el.type=='checkbox';if(ck)el.checked=T[k];else el.value=T[k];const f=()=>{const T=tnS(),keep=(k=='paper'||k=='mg')&&T.paper!='free'&&!(T.gw>0),k0=keep?page(comp,T).k:0,ld=comp.W>comp.H;let v=ck?el.checked:(k=='kind'||k=='paper'||k=='dot'||k=='pens')?el.value:+el.value;if(k=='mg')v=Math.max(0,Math.min(60,v||0));if(k=='chunk')v=Math.max(0,Math.min(240,Math.round(v||0)));if(k=='wmm')v=Math.max(20,Math.min(2000,v||200));if(k=='pen')v=Math.max(.05,Math.min(3,v||.3));const ch=T[k]!==v;T[k]=v;if(keep&&ch&&T.paper!='free'){const d=paperDims(T,ld),aw=d[0]-2*T.mg,ah=d[1]-2*T.mg;if(aw>20&&ah>20){push();reframe(aw/k0,ah/k0)}}save();$('#nTw').disabled=T.paper!='free';tnSched();if(sel>=0)popUi()};el.oninput=f;el.onchange=f}$('#nTw').disabled=T.paper!='free'}
 /* ---- 2027-01-01: paper preview, drawing size, object popup, movable cards ---- */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const wrapP=cv.parentNode,pv=document.createElementNS(NS,'svg');pv.id='pv';pv.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none');wrapP.appendChild(pv);
@@ -308,9 +313,9 @@ function layoutPaper(){const c=comp;if(!c)return;const T=tnS(),g=page(c,T),vw=g.
  const a=$('#nGh'),b=$('#nGw');if(a&&document.activeElement!=a)a.value=+(g.k*c.H).toFixed(1);if(b&&document.activeElement!=b)b.value=+(g.k*c.W).toFixed(1)}
 function paperDims(T,land){const d=T.paper=='A3'?[297,420]:[210,297];return land?[d[1],d[0]]:d}
 function resizeComp(W,H){const c=comp,sx=W/c.W,sy=H/c.H,ss=Math.sqrt(sx*sy);c.it.forEach(t=>{t.x*=sx;t.y*=sy;t.s*=ss});c.W=W;c.H=H}
-function setSize(gw,gh){const T=tnS(),c=comp;if(!(gw>=10&&gh>=10&&gw<=3000&&gh<=3000)){msg('그림 크기는 10~3000mm 사이로 넣어 주세요.');return}if(T.gw==gw&&T.gh==gh)return;push();
- const m=Math.max(gw,gh),W=Math.round(1000*gw/m),H=Math.round(1000*gh/m);resizeComp(W,H);
- T.gw=gw;T.gh=gh;if(T.paper=='free')T.wmm=gw;S.fmt=W+'x'+H;fmtOpt();save();draw()}
+function setSize(gw,gh){const T=tnS(),c=comp;if(!(gw>=10&&gh>=10&&gw<=3000&&gh<=3000)){msg('그림 크기는 10~3000mm 사이로 넣어 주세요.');return}if(T.gw==gw&&T.gh==gh)return;push();const k0=page(c,T).k;reframe(gw/k0,gh/k0);
+ T.gw=gw;T.gh=gh;if(T.paper=='free')T.wmm=gw;save();draw()}
+function reframe(W,H){const c=comp;W=Math.max(50,Math.round(W));H=Math.max(50,Math.round(H));const dx=(W-c.W)/2,dy=(H-c.H)/2;c.it.forEach(t=>{t.x+=dx;t.y+=dy});c.W=W;c.H=H;S.fmt=W+'x'+H;fmtOpt()}
 function fmtOpt(){const s=$('#sFmt');let o=s.querySelector('option[data-c]');if(![...s.options].some(q=>q.value==S.fmt&&!q.dataset.c)){if(!o){o=document.createElement('option');o.dataset.c=1;s.appendChild(o)}o.value=S.fmt;o.textContent='직접 입력한 크기';s.value=S.fmt}else if(o&&o.value!=S.fmt)o.remove()}
 function sizeBind(){const T=tnS();$('#bGs').onclick=()=>setSize(+$('#nGw').value,+$('#nGh').value);
  $('#bGf').onclick=()=>{const d=paperDims(T,comp.W>comp.H);if(T.paper=='free'){msg('꽉 채우기는 종이를 A4나 A3로 골랐을 때 써요.');return}setSize(d[0],d[1])};
@@ -496,7 +501,7 @@ const GS=['rSp','rTn','rSl'];GS.forEach((id,j)=>{const el=$('#'+id);el.onpointer
 $('#bShp0').onclick=()=>{push();if(sel>=0){delete comp.it[sel].g;delete comp.it[sel].ga}else{comp.it.forEach(t=>{delete t.g;delete t.ga});S.shp=[0,0,0];save()}draw()};
 const lnBind=()=>{const e=$('#cLn');e.checked=!!S.lines;e.onchange=()=>{S.lines=e.checked;save();if(sel>=0&&hid(comp.it[sel]))sel=-1;draw();drawLib()}};lnBind();
 const gnBind=()=>{const e=$('#sGen');if(!/^(new|mix|old)$/.test(S.gen))S.gen='new';e.value=S.gen;e.onchange=()=>{S.gen=e.value;save()}};gnBind();
-tnBind();sizeBind();fileBind();nlBind();$('#bPlot').onclick=()=>{const T=eff(comp,tnS()),P=plot(comp,T),s=plotSvg(comp,T,P,true);dl(new Blob([s],{type:'image/svg+xml'}),stamp().replace('composition','plot')+'.svg',s)};
+tnBind();sizeBind();fileBind();nlBind();$('#bPlot').onclick=()=>{const T=eff(comp,tnS()),P=plot(comp,T),s=plotSvg(comp,T,P,true);dl(new Blob([s],{type:'image/svg+xml'}),stamp().replace('composition','plot')+'.svg',s);const I=plotSvg.info||[],mx=I.reduce((m,r)=>Math.max(m,r[1]),0);msg('플로터 SVG를 저장했어요. 그리는 묶음 '+I.length+'개, 가장 긴 묶음 약 '+Math.max(1,Math.round(mx))+'분.'+(T.chunk>0?'':' 나눠 저장 칸에 분을 넣으면 긴 묶음을 나눠요.'))};
 const act=(id,f)=>$('#'+id).onclick=()=>{push();f();draw()};
 act('bNew',()=>{comp=gen();sel=-1});act('bPos',()=>{comp=redistribute();sel=-1});act('bCol',()=>recolor(comp));act('bObj',()=>swapObjs());
 act('bFront',()=>{const t=comp.it.splice(sel,1)[0];comp.it.push(t);sel=comp.it.length-1});act('bBack',()=>{const t=comp.it.splice(sel,1)[0];comp.it.unshift(t);sel=0});
