@@ -95,7 +95,7 @@ textarea{width:100%;height:70px;font:11px/1.3 ui-monospace,monospace;background:
 <div class="row"><label><input type="checkbox" id="cTn"> 스크린톤으로 보기</label><label>톤 종류</label><select id="sTk"><option value="mix">망점과 선 섞기</option><option value="dot">망점만</option><option value="line">선만</option></select></div>
 <div class="row"><label>망점 간격</label><input type="range" id="rTp" min="3" max="18" step="0.5" value="7"><label>각도</label><input type="range" id="rTa" min="0" max="90" step="5" value="45"></div>
 <div class="row"><label>밝기</label><input type="range" id="rTb" min="-0.4" max="0.4" step="0.02" value="0"><label>대비</label><input type="range" id="rTc" min="0.5" max="2.2" step="0.05" value="1"></div>
-<div class="row"><label><input type="checkbox" id="cTk"> 검정 채우기</label><label><input type="checkbox" id="cTw"> 바탕은 흰색</label><label><input type="checkbox" id="cTi"> 안쪽 선</label></div>
+<div class="row"><label><input type="checkbox" id="cTt"> 망점</label><label><input type="checkbox" id="cTk"> 검정 채우기</label><label><input type="checkbox" id="cTw"> 바탕은 흰색</label><label><input type="checkbox" id="cTi"> 안쪽 선</label></div>
 <div class="row"><label>망점 찍는 법</label><select id="sTd"><option value="dab">펜 굵기로 한 번씩 찍기 (굵기별 레이어)</option><option value="ring">펜 하나로 원 그려 채우기</option></select><label hidden>펜 개수</label><select id="sTq" hidden><option value="1">1자루</option><option value="2">2자루</option><option value="3">3자루</option></select><label>바꿔 쓸 펜 mm</label><input type="text" id="tTs" value="0.3,0.5,0.8,1.0,1.5,2.0" style="width:130px"></div>
 <div class="row"><label>펜 굵기 mm (선·망점 전체)</label><input type="number" id="nTn" min="0.05" max="3" step="0.05" value="0.3" style="width:64px"><button id="bPlot">플로터 SVG 저장</button></div>
 <p class="hint" id="tnInfo"></p>
@@ -198,7 +198,7 @@ const LG=(p,j)=>p.g!==undefined?p.g:j;
 const applyShp=c=>{c.bg='#ffffff';c.it.forEach(t=>{if(LIB[t.o].c=='생성 별'){t.r=0;t.f=1}});if(S.shp&&S.shp.some(v=>v))c.it.forEach(t=>{t.g=S.shp.slice();t.ga=1});return c};
 const cv=$('#cv');
 const tv=$('#tv');let tnT=0,tnRes=null;
-const TND={on:false,kind:'mix',pitch:7,ang:45,br:0,ct:1,blk:true,bgw:true,inner:true,wmm:200,pen:0.3,paper:'A4',mg:10,frame:false,reg:false,dot:'dab',npen:3,gw:0,gh:0,pens:'0.3,0.5,0.8,1.0,1.5,2.0'};
+const TND={tone:true,on:false,kind:'mix',pitch:7,ang:45,br:0,ct:1,blk:true,bgw:true,inner:true,wmm:200,pen:0.3,paper:'A4',mg:10,frame:false,reg:false,dot:'dab',npen:3,gw:0,gh:0,pens:'0.3,0.5,0.8,1.0,1.5,2.0'};
 function page(c,T){if(T.paper=='free'){const k=T.wmm/c.W,m=T.reg?Math.max(T.mg,8):0;return{pw:T.wmm+2*m,ph:T.wmm*c.H/c.W+2*m,k,ox:m/k,oy:m/k}}
  const d=T.paper=='A3'?[297,420]:[210,297],land=c.W>c.H,pw=land?d[1]:d[0],ph=land?d[0]:d[1],k=T.gw>0?T.gw/c.W:Math.min((pw-2*T.mg)/c.W,(ph-2*T.mg)/c.H);return{pw,ph,k,ox:(pw/k-c.W)/2,oy:(ph/k-c.H)/2}}
 function eff(c,T){return Object.assign({},T,{wmm:page(c,T).k*c.W})}
@@ -222,7 +222,7 @@ function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc
  const tone=cs=>{tc.fillStyle='#000';tc.fillStyle=cs;const h=tc.fillStyle,r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16),L=(.299*r+.587*g+.114*b)/255;
   let lv=Math.max(0,Math.min(5,Math.floor((((1-L)-.5)*T.ct+.5-T.br)*6)));if(lv==5&&!T.blk)lv=4;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let hu=0;if(mx>mn){hu=mx==r?((g-b)/(mx-mn)+6)%6:mx==g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hu*=60}
   return{lv,k:T.kind=='dot'?0:T.kind=='line'?1:(mx-mn>40&&hu>165&&hu<290?1:0)}};
- const add=(i,j,cs,g)=>{const id=parts.length;let v=(Math.imul(id+7,0x9E3779B1)>>>8)&0xffffff;while(!v||key.has(v))v=(v+0x10101)&0xffffff;key.set(v,id);const tn=tone(cs),ti=c.it[i];if(ti&&ti.tn===false)tn.lv=0;{const m=ti&&ti.lt&&ti.lt[g];if(m=='dot'){tn.k=0;tn.lv=Math.max(1,Math.min(4,tn.lv||2))}else if(m=='line'){tn.k=1;tn.lv=Math.max(1,Math.min(4,tn.lv||2))}else if(m=='black')tn.lv=5;else if(m=='none')tn.lv=0}parts.push({i,j,lv:tn.lv,k:tn.k});x.fillStyle=`rgb(${v&255},${v>>8&255},${v>>16&255})`;return id};
+ const add=(i,j,cs,g)=>{const id=parts.length;let v=(Math.imul(id+7,0x9E3779B1)>>>8)&0xffffff;while(!v||key.has(v))v=(v+0x10101)&0xffffff;key.set(v,id);const tn=tone(cs),ti=c.it[i];if(ti&&ti.tn===false)tn.lv=0;{const m=ti&&ti.lt&&ti.lt[g];if(m=='dot'){tn.k=0;tn.lv=Math.max(1,Math.min(4,tn.lv||2))}else if(m=='line'){tn.k=1;tn.lv=Math.max(1,Math.min(4,tn.lv||2))}else if(m=='black')tn.lv=5;else if(m=='none')tn.lv=0}if(T.tone===false&&tn.lv<5)tn.lv=0;parts.push({i,j,lv:tn.lv,k:tn.k});x.fillStyle=`rgb(${v&255},${v>>8&255},${v>>16&255})`;return id};
  add(-1,0,T.bgw?'#ffffff':c.bg);if(T.bgw)parts[0].lv=0;x.fillRect(0,0,cw,ch);
  c.it.forEach((t,i)=>{if(hid(t))return;const o=LIB[t.o];x.setTransform(sc,0,0,sc,0,0);x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.scale(t.s*t.f,t.s);
   PT(t).forEach(q=>{if(q.sw){lns.push({i,t,d:q.d,sw:q.sw});return}const id=add(i,q.j,q.f,q.g);x.fill(new Path2D(q.d),'evenodd');geo.push({id,d:q.d,t,cl:o.c=='방울무리',ln:LN(o)})})});
@@ -279,7 +279,7 @@ function plotSvg(c,T,P,file){const n=v=>+v.toFixed(2),g=page(c,T),km=T.wmm/c.W,G
   if(P.use&&P.use[p]){const a=P.dots.filter(d=>d[3]==p);s+=G(id+'-dots',`dots x${a.length}`,w);for(let k=0;k<a.length;k+=200)s+=`<path d="${a.slice(k,k+200).map(d=>`M${n(d[0])},${n(d[1])}h.01`).join('')}"/>`;s+='</g>'}
   s+='</g>'});
  return s+(file?'</g></svg>':'')}
-function tnBind(){const T=tnS(),m={cTn:'on',sTk:'kind',rTp:'pitch',rTa:'ang',rTb:'br',rTc:'ct',cTk:'blk',cTw:'bgw',cTi:'inner',nTw:'wmm',nTn:'pen',sTp:'paper',nTm:'mg',cTf:'frame',cTr:'reg',sTd:'dot',tTs:'pens',sTq:'npen'};
+function tnBind(){const T=tnS();if(T.tone===undefined)T.tone=true;const m={cTt:'tone',cTn:'on',sTk:'kind',rTp:'pitch',rTa:'ang',rTb:'br',rTc:'ct',cTk:'blk',cTw:'bgw',cTi:'inner',nTw:'wmm',nTn:'pen',sTp:'paper',nTm:'mg',cTf:'frame',cTr:'reg',sTd:'dot',tTs:'pens',sTq:'npen'};
  for(const id in m){const el=$('#'+id),k=m[id],ck=el.type=='checkbox';if(ck)el.checked=T[k];else el.value=T[k];const f=()=>{const T=tnS();let v=ck?el.checked:(k=='kind'||k=='paper'||k=='dot'||k=='pens')?el.value:+el.value;if(k=='mg')v=Math.max(0,Math.min(60,v||0));if(k=='wmm')v=Math.max(20,Math.min(2000,v||200));if(k=='pen')v=Math.max(.05,Math.min(3,v||.3));T[k]=v;save();$('#nTw').disabled=T.paper!='free';tnSched();if(sel>=0)popUi()};el.oninput=f;el.onchange=f}$('#nTw').disabled=T.paper!='free'}
 /* ---- 2027-01-01: paper preview, drawing size, object popup, movable cards ---- */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
