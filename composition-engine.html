@@ -529,7 +529,7 @@ function ui(){const t=comp.it[sel],has=!!t;['rS','rR','bFront','bBack','bFlip','
  if(has){$('#rS').value=t.s;$('#rR').value=t.r}const G=has?(t.g||[0,0,0]):(S.shp||[0,0,0]);GS.forEach((id,j)=>{$('#'+id).value=G[j]});$('#shpWho').textContent=has?'선택한 오브젝트만':'전체';
  const P=PALS[S.pal]||PALS[DEFP],box=$('#selCols');box.innerHTML='<label>'+(has?'색':'바탕색')+'</label>';
  [...new Set(P.bg.concat(P.c,['#ffffff','#111111']))].forEach(col=>{const b=document.createElement('button');b.className='sw'+((has?t.c:comp.bg).toLowerCase()==col.toLowerCase()?' on':'');b.style.background=col;b.title=col;b.onclick=()=>{push();if(has){t.c=col;t.oc=false}else comp.bg=col;draw()};box.appendChild(b)});
- $('#cnt').textContent=`오브젝트 ${LIB.length}개 · 현재 ${comp.it.length}개 배치 · 구성 ${({burst:'폭발',swirl:'소용돌이',band:'띠',scatter:'산포'})[comp.st]||comp.st}`;$('#bUndo').disabled=!hist.length}
+ $('#cnt').textContent=`오브젝트 ${LIB.length}개 · 현재 ${comp.it.length}개 배치 · 구성 ${({burst:'폭발',swirl:'소용돌이',band:'띠',scatter:'산포'})[comp.st]||comp.st} · 버전 0101-0443`;$('#bUndo').disabled=!hist.length}
 const push=()=>{hist.push(JSON.stringify(comp));if(hist.length>40)hist.shift()};
 const msg=m=>{$('#msg').textContent=m};
 function pt(e){const m=cv.getScreenCTM().inverse();return{x:e.clientX*m.a+e.clientY*m.c+m.e,y:e.clientX*m.b+e.clientY*m.d+m.f}}
