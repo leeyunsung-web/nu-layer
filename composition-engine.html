@@ -36,6 +36,10 @@ input[type=range]{flex:1;min-width:90px}
 #saved svg{width:100%;display:block}
 .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 #msg{color:var(--mut);font-size:12px;min-height:1.2em}
+.mv{float:right;display:inline-flex;gap:2px}.mv button{padding:0 5px;font-size:10px;line-height:16px;border-radius:5px;color:var(--mut)}
+#pop{position:fixed;z-index:50;left:20px;top:80px;width:250px;max-width:calc(100vw - 12px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#pop .ph{display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;margin-bottom:6px;font-size:12px;color:var(--mut)}#pop .ph button{padding:0 7px}
+input[type=number],input[type=text]{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:5px 6px}
 textarea{width:100%;height:70px;font:11px/1.3 ui-monospace,monospace;background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px}
 </style>
 <div class="wrap">
@@ -53,14 +57,21 @@ textarea{width:100%;height:70px;font:11px/1.3 ui-monospace,monospace;background:
 <div class="row"><label>팔레트</label><select id="sPal"></select><label><input type="checkbox" id="cTxt"> 글자 넣기</label><label><input type="checkbox" id="cLn"> 라인 넣기</label></div>
 <div class="row"><button id="bUndo">되돌리기</button><button id="bKeep">보관</button><button id="bSvg">SVG 저장</button><button id="bPng">PNG 저장</button><button id="bReset">설정 초기화</button></div>
 <div id="msg"></div></div>
+<div class="card"><h2>파일</h2>
+<div class="row"><label>이름</label><input type="text" id="fName" style="flex:1;min-width:120px" placeholder="예: composition 01"><button class="p" id="bFs">사이트에 저장</button></div>
+<div class="row"><button id="bFl">저장한 파일 목록</button><button id="bFd">파일로 내려받기</button><label style="cursor:pointer"><input type="file" id="fOpen" accept=".json,application/json" style="display:none"><span style="display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:6px 10px;color:var(--fg);font-size:14px">파일 열기</span></label></div>
+<div class="row" id="fList" style="font-size:12px;color:var(--mut)"></div>
+<p class="hint">그림, 오브젝트별 라인·망점, 종이·펜 설정까지 그대로 저장돼요. 불러오면 이어서 고칠 수 있어요.</p></div>
 <div class="card"><h2>선택한 오브젝트</h2>
 <div class="row"><label>크기</label><input type="range" id="rS" min="0.02" max="3" step="0.01"><label>각도</label><input type="range" id="rR" min="-180" max="180" step="1"></div>
 <div class="row" id="selCols"></div>
 <div class="row"><button id="bFront">맨 앞</button><button id="bBack">맨 뒤</button><button id="bFlip">뒤집기</button><button id="bDup">복제</button><button id="bSwap">다른 모양</button><button id="bDel">삭제</button></div></div>
 <div class="card"><h2>출력 종이</h2>
 <div class="row"><label>종이</label><select id="sTp"><option value="A4">A4 (297 × 210 mm)</option><option value="A3">A3 (420 × 297 mm)</option><option value="free">자유 (가로 mm 직접)</option></select><label>여백 mm</label><input type="number" id="nTm" min="0" max="60" step="1" value="10" style="width:60px"><label>가로 mm</label><input type="number" id="nTw" min="20" max="2000" step="1" value="200" style="width:74px"></div>
+<div class="row"><label>그림 크기 세로 mm</label><input type="number" id="nGh" min="10" max="3000" step="1" style="width:70px"><label>가로 mm</label><input type="number" id="nGw" min="10" max="3000" step="1" style="width:70px"><button id="bGs">적용</button></div>
+<div class="row"><button id="bGf">종이에 꽉 채우기</button><button id="bGa">여백에 맞춰 자동</button></div>
 <div class="row"><label><input type="checkbox" id="cTf"> 그림 테두리(프레임)</label><label><input type="checkbox" id="cTr"> 맞춤 십자 표시</label></div>
-<p class="hint">SVG·PNG·플로터 SVG 저장에 모두 적용돼요. 그림이 가로로 길면 종이도 가로로 놓여요. 맞춤 십자는 종이 네 귀퉁이 여백에 들어가요.</p></div>
+<p class="hint">SVG·PNG·플로터 SVG 저장에 모두 적용돼요. 그림이 가로로 길면 종이도 가로로 놓여요. 맞춤 십자는 종이 네 귀퉁이, 끝에서 5mm 안쪽에 들어가요. 화면의 흰 종이는 실제 종이 비율 그대로예요.</p></div>
 <div class="card"><h2>스크린톤 (흑백 · 펜 플로터)</h2>
 <div class="row"><label><input type="checkbox" id="cTn"> 스크린톤으로 보기</label><label>톤 종류</label><select id="sTk"><option value="mix">망점과 선 섞기</option><option value="dot">망점만</option><option value="line">선만</option></select></div>
 <div class="row"><label>망점 간격</label><input type="range" id="rTp" min="3" max="18" step="0.5" value="7"><label>각도</label><input type="range" id="rTa" min="0" max="90" step="5" value="45"></div>
@@ -163,42 +174,43 @@ const PT=t=>{const o=LIB[t.o],G=shp(t),off=!S.lines,r=[];o.p.forEach((p,j)=>{let
 const applyShp=c=>{c.bg='#ffffff';c.it.forEach(t=>{if(LIB[t.o].c=='생성 별'){t.r=0;t.f=1}});if(S.shp&&S.shp.some(v=>v))c.it.forEach(t=>{t.g=S.shp.slice();t.ga=1});return c};
 const cv=$('#cv');
 const tv=$('#tv');let tnT=0,tnRes=null;
-const TND={on:false,kind:'mix',pitch:7,ang:45,br:0,ct:1,blk:true,bgw:true,inner:true,wmm:200,pen:0.3,paper:'A4',mg:10,frame:false,reg:false,dot:'dab',npen:3,pens:'0.3,0.5,0.8,1.0,1.5,2.0'};
-function page(c,T){if(T.paper=='free'){const k=T.wmm/c.W,m=T.reg?T.mg:0;return{pw:T.wmm+2*m,ph:T.wmm*c.H/c.W+2*m,k,ox:m/k,oy:m/k}}
- const d=T.paper=='A3'?[297,420]:[210,297],land=c.W>c.H,pw=land?d[1]:d[0],ph=land?d[0]:d[1],k=Math.min((pw-2*T.mg)/c.W,(ph-2*T.mg)/c.H);return{pw,ph,k,ox:(pw/k-c.W)/2,oy:(ph/k-c.H)/2}}
+const TND={on:false,kind:'mix',pitch:7,ang:45,br:0,ct:1,blk:true,bgw:true,inner:true,wmm:200,pen:0.3,paper:'A4',mg:10,frame:false,reg:false,dot:'dab',npen:3,gw:0,gh:0,pens:'0.3,0.5,0.8,1.0,1.5,2.0'};
+function page(c,T){if(T.paper=='free'){const k=T.wmm/c.W,m=T.reg?Math.max(T.mg,8):0;return{pw:T.wmm+2*m,ph:T.wmm*c.H/c.W+2*m,k,ox:m/k,oy:m/k}}
+ const d=T.paper=='A3'?[297,420]:[210,297],land=c.W>c.H,pw=land?d[1]:d[0],ph=land?d[0]:d[1],k=T.gw>0?T.gw/c.W:Math.min((pw-2*T.mg)/c.W,(ph-2*T.mg)/c.H);return{pw,ph,k,ox:(pw/k-c.W)/2,oy:(ph/k-c.H)/2}}
 function eff(c,T){return Object.assign({},T,{wmm:page(c,T).k*c.W})}
 function penList(T){const a=String(T.pens||'').split(/[^0-9.]+/).map(Number).filter(v=>v>=.05&&v<=5);if(!a.length)a.push(T.pen);return[...new Set(a)].sort((x,y)=>x-y)}
 function marks(c,T,g,swu){const n=v=>+v.toFixed(2);let s='';if(T.frame)s+=`<rect x="0" y="0" width="${c.W}" height="${c.H}" fill="none" stroke="#000" stroke-width="${n(swu)}"/>`;
- if(T.reg){const cm=Math.max(4,T.mg/2)/g.k,a=3/g.k,X=[-g.ox+cm,c.W+g.ox-cm],Y=[-g.oy+cm,c.H+g.oy-cm];let d='';for(const x of X)for(const y of Y)d+=`M${n(x-a)},${n(y)}L${n(x+a)},${n(y)}M${n(x)},${n(y-a)}L${n(x)},${n(y+a)}`;s+=`<path d="${d}" fill="none" stroke="#000" stroke-width="${n(swu)}" stroke-linecap="round"/>`}return s}
+ if(T.reg){const cm=5/g.k,a=3/g.k,X=[-g.ox+cm,c.W+g.ox-cm],Y=[-g.oy+cm,c.H+g.oy-cm];let d='';for(const x of X)for(const y of Y)d+=`M${n(x-a)},${n(y)}L${n(x+a)},${n(y)}M${n(x)},${n(y-a)}L${n(x)},${n(y+a)}`;s+=`<path d="${d}" fill="none" stroke="#000" stroke-width="${n(swu)}" stroke-linecap="round"/>`}return s}
 function paged(s,c){const T=tnS(),g=page(c,T);if(T.paper=='free'&&!T.frame&&!T.reg)return{s,w:c.W*3,h:c.H*3};const n=v=>+v.toFixed(2),vw=g.pw/g.k,vh=g.ph/g.k;
  const body=s.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');return{s:`<svg xmlns="${NS}" width="${n(g.pw)}mm" height="${n(g.ph)}mm" viewBox="0 0 ${n(vw)} ${n(vh)}"><rect width="${n(vw)}" height="${n(vh)}" fill="#fff"/><g transform="translate(${n(g.ox)} ${n(g.oy)})">${body}${marks(c,T,g,.3/g.k)}</g></svg>`,w:Math.round(g.pw/25.4*300),h:Math.round(g.ph/25.4*300)}}
 function tnS(){if(!S.tn)S.tn=Object.assign({},TND);for(const k in TND)if(S.tn[k]===undefined)S.tn[k]=TND[k];return S.tn}
-function tnSched(){const T=tnS();clearTimeout(tnT);if(!T.on){tv.style.display='none';$('#tnInfo').textContent='';return}tnT=setTimeout(tnRun,140)}
+function tnSched(){const T=tnS();if(comp)layoutPaper();clearTimeout(tnT);if(!T.on){tv.style.display='none';$('#tnInfo').textContent='';return}tnT=setTimeout(tnRun,140)}
 function tnRun(){const T=eff(comp,tnS());if(!T.on||drag)return;const c=comp;tnRes=plot(c,T);tv.setAttribute('viewBox',`0 0 ${c.W} ${c.H}`);let h=plotSvg(c,T,tnRes,false);
  if(sel>=0&&c.it[sel]){const t=c.it[sel],o=LIB[t.o];h+=`<g transform="translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s})"><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#06f" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}"/></g>`}
  tv.innerHTML=h;tv.style.display='block';$('#tnInfo').textContent=tnText(c,T,tnRes)}
 function tnText(c,T,R){const g=page(c,T),f=v=>+v.toFixed(1);let s=`종이 ${T.paper=='free'?'자유':T.paper} ${f(g.ph)} × ${f(g.pw)} mm (세로 × 가로) · 그림 ${f(g.k*c.H)} × ${f(g.k*c.W)} mm · 윤곽선 ${R.out.length}개 · 망점 ${R.dots.length}개 · 톤 선 ${R.ln.length}개 · 검정 채움 선 ${R.bk.length}개 · 펜이 긋는 길이 약 ${(R.len*g.k/1000).toFixed(1)} m`;
- if(R.use){const ps=Object.keys(R.use).map(Number).sort((a,b)=>a-b);s+=` · 필요한 펜 ${ps.length}자루: `+ps.map(p=>`${p}mm (${[p==T.pen?'선 전부':'',R.use[p]?'점 '+R.use[p]+'개':''].filter(Boolean).join(' + ')})`).join(', ');if(R.off)s+=` · 가진 펜과 0.15mm 넘게 차이 나는 점 ${R.off}개 (가장 가까운 펜으로 찍어요)`}
- else s+=' · 펜 1자루: '+T.pen+'mm (점은 원을 그려서 채워요)';return s}
+ const lw={};R.out.forEach(q=>{if(q.w)lw[q.w]=(lw[q.w]||0)+1});const ps=[...new Set(Object.keys(R.use||{[T.pen]:0}).map(Number).concat(Object.keys(lw).map(Number)))].sort((a,b)=>a-b);
+ s+=` · 필요한 펜 ${ps.length}자루: `+ps.map(p=>`${p}mm (${[p==T.pen?'기본 선':'',lw[p]?'굵기 바꾼 선 '+lw[p]+'개':'',R.use&&R.use[p]?'점 '+R.use[p]+'개':''].filter(Boolean).join(' + ')})`).join(', ');
+ if(R.use){if(R.off)s+=` · 가진 펜과 0.15mm 넘게 차이 나는 점 ${R.off}개 (가장 가까운 펜으로 찍어요)`}else s+=' · 점은 선 펜으로 원을 그려서 채워요';return s}
 function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc),cn=document.createElement('canvas');cn.width=cw;cn.height=ch;
  const x=cn.getContext('2d',{willReadFrequently:true}),tc=document.createElement('canvas').getContext('2d'),parts=[],key=new Map(),geo=[];
  const tone=cs=>{tc.fillStyle='#000';tc.fillStyle=cs;const h=tc.fillStyle,r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16),L=(.299*r+.587*g+.114*b)/255;
   let lv=Math.max(0,Math.min(5,Math.floor((((1-L)-.5)*T.ct+.5-T.br)*6)));if(lv==5&&!T.blk)lv=4;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let hu=0;if(mx>mn){hu=mx==r?((g-b)/(mx-mn)+6)%6:mx==g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hu*=60}
   return{lv,k:T.kind=='dot'?0:T.kind=='line'?1:(mx-mn>40&&hu>165&&hu<290?1:0)}};
- const add=(i,j,cs)=>{const id=parts.length;let v=(Math.imul(id+7,0x9E3779B1)>>>8)&0xffffff;while(!v||key.has(v))v=(v+0x10101)&0xffffff;key.set(v,id);const tn=tone(cs);parts.push({i,j,lv:tn.lv,k:tn.k});x.fillStyle=`rgb(${v&255},${v>>8&255},${v>>16&255})`;return id};
+ const add=(i,j,cs)=>{const id=parts.length;let v=(Math.imul(id+7,0x9E3779B1)>>>8)&0xffffff;while(!v||key.has(v))v=(v+0x10101)&0xffffff;key.set(v,id);const tn=tone(cs),ti=c.it[i];if(ti&&ti.tn===false)tn.lv=0;parts.push({i,j,lv:tn.lv,k:tn.k});x.fillStyle=`rgb(${v&255},${v>>8&255},${v>>16&255})`;return id};
  add(-1,0,T.bgw?'#ffffff':c.bg);if(T.bgw)parts[0].lv=0;x.fillRect(0,0,cw,ch);
  c.it.forEach((t,i)=>{if(hid(t))return;const o=LIB[t.o];x.setTransform(sc,0,0,sc,0,0);x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.scale(t.s*t.f,t.s);
   PT(t).forEach(q=>{const id=add(i,q.j,q.f);x.fill(new Path2D(q.d),'evenodd');geo.push({id,d:q.d,t,cl:o.c=='방울무리'})})});
  const D=new Uint32Array(x.getImageData(0,0,cw,ch).data.buffer),ID=new Int32Array(cw*ch);let lk=-1,li=-1;for(let n=0;n<ID.length;n++){const k=D[n]&0xffffff;if(k!==lk){lk=k;const r=key.get(k);li=r===undefined?-1:r}ID[n]=li}
  const at=(px,py)=>{const X=Math.floor(px*sc),Y=Math.floor(py*sc);return X<0||Y<0||X>=cw||Y>=ch?-2:ID[Y*cw+X]};
  const A=T.ang*Math.PI/180,pt=T.pitch,R=Math.hypot(W,H)/2+pt*2,cx=W/2,cy=H/2,RR=[0,.13,.21,.30,.40,.40],dots=[],pu=T.pen/(T.wmm/W);
- {const ca=Math.cos(A),sa=Math.sin(A);let row=0;for(let v=-R;v<=R;v+=pt,row++){const line=[];for(let u=-R;u<=R;u+=pt){const px=cx+u*ca-v*sa,py=cy+u*sa+v*ca;if(px<0||py<0||px>=W||py>=H)continue;let id=at(px,py);if(id==-1){id=at(px+.6,py);if(id==-1)id=at(px,py+.6)}if(id<0)continue;const q=parts[id];if(q.k||!q.lv||q.lv==5)continue;line.push([px,py,RR[q.lv]*pt])}if(row&1)line.reverse();for(const e of line)dots.push(e)}}
+ {const ca=Math.cos(A),sa=Math.sin(A);let row=0;for(let v=-R;v<=R;v+=pt,row++){const line=[];for(let u=-R;u<=R;u+=pt){const px=cx+u*ca-v*sa,py=cy+u*sa+v*ca;if(px<0||py<0||px>=W||py>=H)continue;let id=at(px,py);if(id==-1){id=at(px+.6,py);if(id==-1)id=at(px,py+.6)}if(id<0)continue;const q=parts[id];if(q.k||!q.lv||q.lv==5)continue;line.push([px,py,RR[q.lv]*pt*((c.it[q.i]||0).td||1)])}if(row&1)line.reverse();for(const e of line)dots.push(e)}}
  const fam=[[pt*1.5,A,q=>q.k&&q.lv==1,'ln'],[pt,A,q=>q.k&&q.lv==2,'ln'],[pt*.7,A,q=>q.k&&(q.lv==3||q.lv==4),'ln'],[pt*.7,A+Math.PI/2,q=>q.k&&q.lv==4,'ln'],[Math.max(.6,pu*.85),A,q=>q.lv==5,'bk']],segs={ln:[],bk:[]};
  for(const f of fam){const ok=parts.map(f[2]);if(!ok.some(Boolean))continue;const c2=Math.cos(f[1]),s2=Math.sin(f[1]);let ln=0;
   for(let v=-R;v<=R;v+=f[0],ln++){let run=null,rs=[];for(let u=-R;u<=R;u+=.5){const px=cx+u*c2-v*s2,py=cy+u*s2+v*c2,id=at(px,py),on=id==-1?!!run:(id>=0&&ok[id]);if(on){if(!run)run=[px,py,px,py];else{run[2]=px;run[3]=py}}else if(run){rs.push(run);run=null}}
    if(run)rs.push(run);rs=rs.filter(r=>Math.hypot(r[2]-r[0],r[3]-r[1])>=1.2);if(ln&1)rs=rs.reverse().map(r=>[r[2],r[3],r[0],r[1]]);for(const r of rs)segs[f[3]].push(r)}}
  let out=[];const dl=.8,num=s=>s!==undefined&&!/[MLCZ]/.test(s);
- for(const g of geo){const me=g.id,q=parts[me],t=g.t;if(!T.inner&&q.j>0&&!g.cl)continue;const rd=t.r*Math.PI/180,co=Math.cos(rd),si=Math.sin(rd),sx=t.s*t.f,sy=t.s,X=(a,b)=>[a*sx*co-b*sy*si+t.x,a*sx*si+b*sy*co+t.y];
+ for(const g of geo){const me=g.id,q=parts[me],t=g.t;if(t.ol===false)continue;if(!T.inner&&q.j>0&&!g.cl)continue;const rd=t.r*Math.PI/180,co=Math.cos(rd),si=Math.sin(rd),sx=t.s*t.f,sy=t.s,X=(a,b)=>[a*sx*co-b*sy*si+t.x,a*sx*si+b*sy*co+t.y];
   const tk=g.d.match(/[MLCZ]|-?\d+\.?\d*/g),subs=[];let i=0,cur=null,st=null,sub=null;
   while(i<tk.length){const cm=tk[i++];if(cm=='Z'){if(sub&&st){sub.push(st);cur=st}}
    else if(cm=='M'){cur=X(+tk[i],+tk[i+1]);i+=2;st=cur;sub=[cur];subs.push(sub);while(num(tk[i])){cur=X(+tk[i],+tk[i+1]);i+=2;sub.push(cur)}}
@@ -208,10 +220,10 @@ function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc
   const mine=id=>id>=0&&(T.inner?id==me:parts[id].i==q.i);
   for(const s of subs){if(s.length<2)continue;let pl=null;for(let k=0;k<s.length;k++){const a=s[Math.max(0,k-1)],b=s[Math.min(s.length-1,k+1)],p=s[k];let tx=b[0]-a[0],ty=b[1]-a[1];const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;
     let A1=at(p[0]-ty*dl,p[1]+tx*dl),B1=at(p[0]+ty*dl,p[1]-tx*dl);if(A1==-1)A1=at(p[0]-ty*dl*1.8,p[1]+tx*dl*1.8);if(B1==-1)B1=at(p[0]+ty*dl*1.8,p[1]-tx*dl*1.8);
-    if(mine(A1)!=mine(B1)&&p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=H){if(!pl){pl=[];out.push(pl)}pl.push(p)}else pl=null}}}
+    if(mine(A1)!=mine(B1)&&p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=H){if(!pl){pl=[];if(t.lw&&t.lw!=T.pen)pl.w=t.lw;out.push(pl)}pl.push(p)}else pl=null}}}
  const plen=p=>{let l=0;for(let k=1;k<p.length;k++)l+=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]);return l};
  const dp=(p,e)=>{if(p.length<3)return p;const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const stk=[[0,p.length-1]];while(stk.length){const[a,b]=stk.pop();let mx=0,mi=-1;const ax=p[a][0],ay=p[a][1],bx=p[b][0]-ax,by=p[b][1]-ay,L=Math.hypot(bx,by);for(let k=a+1;k<b;k++){const d=L<1e-6?Math.hypot(p[k][0]-ax,p[k][1]-ay):Math.abs((p[k][0]-ax)*by-(p[k][1]-ay)*bx)/L;if(d>mx){mx=d;mi=k}}if(mx>e){keep[mi]=1;stk.push([a,mi],[mi,b])}}return p.filter((_,k)=>keep[k])};
- out=out.filter(p=>p.length>1&&plen(p)>=1.5).map(p=>dp(p,.2));
+ out=out.filter(p=>p.length>1&&plen(p)>=1.5).map(p=>{const r=dp(p,.2);if(p.w)r.w=p.w;return r});
  if(out.length<3000){const rest=out.slice(),srt=[];let px=0,py=0;while(rest.length){let bi=0,bd=1e18,rv=false;for(let k=0;k<rest.length;k++){const p=rest[k],a=p[0],b=p[p.length-1],d1=(a[0]-px)**2+(a[1]-py)**2,d2=(b[0]-px)**2+(b[1]-py)**2;if(d1<bd){bd=d1;bi=k;rv=false}if(d2<bd){bd=d2;bi=k;rv=true}}const p=rest.splice(bi,1)[0];if(rv)p.reverse();srt.push(p);px=p[p.length-1][0];py=p[p.length-1][1]}out=srt}
  let use=null,off=0;if(T.dot=='dab'){const km=T.wmm/W,cand=penList(T).filter(p=>p!=T.pen),N=Math.max(1,Math.min(3,T.npen||3))-1,hist={};for(const d of dots){const w=(2*d[2]*km).toFixed(3);hist[w]=(hist[w]||0)+1}
   const cost=S=>{let e=0;for(const w in hist){let m=1e9;for(const p of S)m=Math.min(m,Math.abs(p-w));e+=m*hist[w]}return e};let pl=[T.pen],bc=cost(pl);const cb=(st,S)=>{if(S.length>1){const c=cost(S);if(c<bc-1e-9){bc=c;pl=S.slice()}}if(S.length-1>=N)return;for(let i=st;i<cand.length;i++)cb(i+1,S.concat(cand[i]))};cb(0,[T.pen]);
@@ -220,10 +232,11 @@ function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc
  return{out,dots,ln:segs.ln,bk:segs.bk,pu,len,use,off}}
 function plotSvg(c,T,P,file){const n=v=>+v.toFixed(2),g=page(c,T),km=T.wmm/c.W,G=(id,lab,w,top)=>`<g id="${id}"${file?` inkscape:groupmode="layer" inkscape:label="${lab}"`:''}${top?'':` fill="none" stroke="#000" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"`}>`;
  let s=file?`<svg xmlns="${NS}" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(g.pw)}mm" height="${n(g.ph)}mm" viewBox="0 0 ${n(g.pw/g.k)} ${n(g.ph/g.k)}"><g transform="translate(${n(g.ox)} ${n(g.oy)})">`:`<rect width="${c.W}" height="${c.H}" fill="#fff"/>`;
- const pens=P.use?Object.keys(P.use).map(Number).sort((a,b)=>a-b):[T.pen];
+ const ow={};P.out.forEach(q=>{if(q.w)(ow[q.w]=ow[q.w]||[]).push(q)});const pens=[...new Set((P.use?Object.keys(P.use).map(Number):[T.pen]).concat(Object.keys(ow).map(Number)))].sort((a,b)=>a-b);
  pens.forEach((p,pi)=>{const w=p/km,id='pen'+String(p).replace('.','_');s+=G(id,`${pi+1} pen ${p}mm`,w,true);
   const mk=p==T.pen?marks(c,Object.assign({},T,{reg:T.reg&&file}),g,w):'';if(mk)s+=G(id+'-marks','frame and register',w)+mk+'</g>';
-  if(p==T.pen){s+=G(id+'-outline','outline',w);for(const q of P.out)s+=`<path d="M${q.map(v=>n(v[0])+','+n(v[1])).join('L')}"/>`;s+='</g>';
+  if(ow[p]){s+=G(id+'-outline2','outline',w);for(const q of ow[p])s+=`<path d="M${q.map(v=>n(v[0])+','+n(v[1])).join('L')}"/>`;s+='</g>'}
+  if(p==T.pen){s+=G(id+'-outline','outline',w);for(const q of P.out)if(!q.w)s+=`<path d="M${q.map(v=>n(v[0])+','+n(v[1])).join('L')}"/>`;s+='</g>';
    if(!P.use){s+=G(id+'-dots','tone dots',w);for(const d of P.dots){for(let r=Math.max(.05,d[2]-P.pu/2);;r-=P.pu*.8){s+=`<circle cx="${n(d[0])}" cy="${n(d[1])}" r="${n(Math.max(.05,r))}"/>`;if(r<=P.pu*.5)break}}s+='</g>'}
    const seg=(a,sid,lab)=>{s+=G(id+sid,lab,w);for(let k=0;k<a.length;k+=200)s+=`<path d="${a.slice(k,k+200).map(r=>`M${n(r[0])},${n(r[1])}L${n(r[2])},${n(r[3])}`).join('')}"/>`;s+='</g>'};seg(P.ln,'-lines','tone lines');seg(P.bk,'-black','black fill')}
   if(P.use&&P.use[p]){const a=P.dots.filter(d=>d[3]==p);s+=G(id+'-dots',`dots x${a.length}`,w);for(let k=0;k<a.length;k+=200)s+=`<path d="${a.slice(k,k+200).map(d=>`M${n(d[0])},${n(d[1])}h.01`).join('')}"/>`;s+='</g>'}
@@ -231,11 +244,76 @@ function plotSvg(c,T,P,file){const n=v=>+v.toFixed(2),g=page(c,T),km=T.wmm/c.W,G
  return s+(file?'</g></svg>':'')}
 function tnBind(){const T=tnS(),m={cTn:'on',sTk:'kind',rTp:'pitch',rTa:'ang',rTb:'br',rTc:'ct',cTk:'blk',cTw:'bgw',cTi:'inner',nTw:'wmm',nTn:'pen',sTp:'paper',nTm:'mg',cTf:'frame',cTr:'reg',sTd:'dot',tTs:'pens',sTq:'npen'};
  for(const id in m){const el=$('#'+id),k=m[id],ck=el.type=='checkbox';if(ck)el.checked=T[k];else el.value=T[k];const f=()=>{const T=tnS();let v=ck?el.checked:(k=='kind'||k=='paper'||k=='dot'||k=='pens')?el.value:+el.value;if(k=='mg')v=Math.max(0,Math.min(60,v||0));if(k=='wmm')v=Math.max(20,Math.min(2000,v||200));if(k=='pen')v=Math.max(.05,Math.min(3,v||.3));T[k]=v;save();$('#nTw').disabled=T.paper!='free';tnSched()};el.oninput=f;el.onchange=f}$('#nTw').disabled=T.paper!='free'}
+/* ---- 2027-01-01: paper preview, drawing size, object popup, movable cards ---- */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const wrapP=cv.parentNode,pv=document.createElementNS(NS,'svg');pv.id='pv';pv.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none');wrapP.appendChild(pv);
+function layoutPaper(){const c=comp;if(!c)return;const T=tnS(),g=page(c,T),vw=g.pw/g.k,vh=g.ph/g.k,pc=v=>(v*100).toFixed(3)+'%';
+ wrapP.style.cssText=`position:relative;margin:0 auto;background:#fff;overflow:hidden;border-radius:4px;box-shadow:0 0 0 1px var(--line);aspect-ratio:${g.pw}/${g.ph};width:min(100%,calc(78vh*${(g.pw/g.ph).toFixed(4)}))`;
+ for(const el of [cv,tv]){el.style.position='absolute';el.style.left=pc(g.ox/vw);el.style.top=pc(g.oy/vh);el.style.width=pc(c.W/vw);el.style.height=pc(c.H/vh);el.style.maxHeight='none';el.style.borderRadius='0'}
+ pv.setAttribute('viewBox',`${-g.ox} ${-g.oy} ${vw} ${vh}`);pv.innerHTML=marks(c,T,g,.3/g.k);
+ const a=$('#nGh'),b=$('#nGw');if(a&&document.activeElement!=a)a.value=+(g.k*c.H).toFixed(1);if(b&&document.activeElement!=b)b.value=+(g.k*c.W).toFixed(1)}
+function paperDims(T,land){const d=T.paper=='A3'?[297,420]:[210,297];return land?[d[1],d[0]]:d}
+function setSize(gw,gh){const T=tnS(),c=comp;if(!(gw>=10&&gh>=10&&gw<=3000&&gh<=3000)){msg('그림 크기는 10~3000mm 사이로 넣어 주세요.');return}push();
+ const m=Math.max(gw,gh),W=Math.round(1000*gw/m),H=Math.round(1000*gh/m),sx=W/c.W,sy=H/c.H,ss=Math.sqrt(sx*sy);c.it.forEach(t=>{t.x*=sx;t.y*=sy;t.s*=ss});c.W=W;c.H=H;
+ T.gw=gw;T.gh=gh;if(T.paper=='free')T.wmm=gw;S.fmt=W+'x'+H;fmtOpt();save();draw()}
+function fmtOpt(){const s=$('#sFmt');let o=s.querySelector('option[data-c]');if(![...s.options].some(q=>q.value==S.fmt&&!q.dataset.c)){if(!o){o=document.createElement('option');o.dataset.c=1;s.appendChild(o)}o.value=S.fmt;o.textContent='직접 입력한 크기';s.value=S.fmt}else if(o&&o.value!=S.fmt)o.remove()}
+function sizeBind(){const T=tnS();$('#bGs').onclick=()=>setSize(+$('#nGw').value,+$('#nGh').value);
+ $('#bGf').onclick=()=>{const d=paperDims(T,comp.W>comp.H);if(T.paper=='free'){msg('꽉 채우기는 종이를 A4나 A3로 골랐을 때 써요.');return}setSize(d[0],d[1])};
+ $('#bGa').onclick=()=>{T.gw=0;T.gh=0;save();draw()};
+ $('#sFmt').addEventListener('change',()=>setTimeout(()=>{T.gw=0;T.gh=0;save();fmtOpt();layoutPaper()},0));fmtOpt()}
+/* object popup */
+const pop=document.createElement('div');pop.id='pop';pop.hidden=true;pop.innerHTML='<div class="ph"><b>오브젝트</b><button id="pX" title="닫기">×</button></div><div class="row"><label><input type="checkbox" id="pOl"> 라인</label><label>굵기 mm</label><input type="number" id="pLw" min="0.05" max="5" step="0.05" style="width:64px"></div><div class="row"><label><input type="checkbox" id="pTn"> 망점</label><label>망점 크기</label><input type="range" id="pTd" min="0.4" max="2" step="0.05"></div><div class="row"><button id="pR">이 오브젝트 처음대로</button></div><p class="hint" id="pH"></p>';document.body.appendChild(pop);
+let popAt=null,popShut=-2;
+function popUi(){layoutPaper();const t=comp.it[sel];if(!t||popShut==sel){pop.hidden=true;if(!t)popShut=-2;return}const T=tnS();pop.hidden=false;
+ $('#pOl').checked=t.ol===undefined?!!T.on:t.ol;$('#pLw').value=t.lw||T.pen;$('#pTn').checked=t.tn!==false;$('#pTd').value=t.td||1;$('#pTn').disabled=$('#pTd').disabled=!T.on;
+ $('#pH').textContent=T.on?'':'망점은 스크린톤 보기를 켰을 때 보여요. 라인은 색 화면에도 들어가요.';
+ if(popAt){const w=pop.offsetWidth||240,h=pop.offsetHeight||150;pop.style.left=Math.max(6,Math.min(innerWidth-w-6,popAt[0]+18))+'px';pop.style.top=Math.max(6,Math.min(innerHeight-h-6,popAt[1]+18))+'px';popAt=null}}
+cv.addEventListener('pointerdown',e=>{popAt=[e.clientX,e.clientY];popShut=-2},true);
+{const up=(f)=>()=>{const t=comp.it[sel];if(!t)return;f(t);draw()};
+ $('#pOl').onchange=()=>{push();up(t=>t.ol=$('#pOl').checked)()};$('#pTn').onchange=()=>{push();up(t=>t.tn=$('#pTn').checked)()};
+ $('#pLw').onchange=()=>{push();up(t=>{const v=+$('#pLw').value;if(v>=.05&&v<=5){t.lw=v;if(t.ol===undefined&&!tnS().on)t.ol=true}})()};
+ $('#pTd').onpointerdown=()=>push();$('#pTd').oninput=up(t=>t.td=+$('#pTd').value);
+ $('#pR').onclick=()=>{push();up(t=>{delete t.ol;delete t.lw;delete t.tn;delete t.td})()};$('#pX').onclick=()=>{popShut=sel;pop.hidden=true};
+ const h=pop.querySelector('.ph');let d=null;h.onpointerdown=e=>{if(e.target.id=='pX')return;d=[e.clientX-pop.offsetLeft,e.clientY-pop.offsetTop];h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(d){pop.style.left=(e.clientX-d[0])+'px';pop.style.top=(e.clientY-d[1])+'px'}};h.onpointerup=h.onpointercancel=()=>d=null}
+const SK=(t,c)=>t.ol===true?` stroke="#000" stroke-width="${((t.lw||tnS().pen)/page(c,tnS()).k/Math.abs(t.s)).toFixed(2)}" stroke-linejoin="round"`:'';
+/* movable cards */
+function cardsInit(){const R=document.querySelector('.side'),st=document.querySelector('.stage'),col=document.createElement('div');col.style.cssText='display:flex;flex-direction:column;gap:10px;min-width:0';st.parentNode.insertBefore(col,st);col.appendChild(st);
+ const L=document.createElement('div');L.className='side';L.id='colL';col.appendChild(L);const cards=[...R.querySelectorAll(':scope>.card')],key=c=>c.dataset.k;
+ cards.forEach(c=>{const h=c.querySelector('h2');c.dataset.k=h.firstChild.textContent.trim();const b=document.createElement('span');b.className='mv';b.innerHTML='<button data-m="l" title="왼쪽 칸으로">◀</button><button data-m="u" title="위로">▲</button><button data-m="d" title="아래로">▼</button><button data-m="r" title="오른쪽 칸으로">▶</button>';h.appendChild(b);
+  b.onclick=e=>{const m=e.target.dataset.m;if(!m)return;const p=c.parentNode;if(m=='u'&&c.previousElementSibling)p.insertBefore(c,c.previousElementSibling);else if(m=='d'&&c.nextElementSibling)p.insertBefore(c.nextElementSibling,c);else if(m=='l'&&p!=L)L.appendChild(c);else if(m=='r'&&p!=R)R.appendChild(c);keep()}});
+ const keep=()=>LS.set('ce_lay',{L:[...L.children].map(key),R:[...R.children].map(key)});
+ const sv=LS.get('ce_lay');if(sv&&sv.L&&sv.R){const by={};cards.forEach(c=>by[key(c)]=c);sv.L.forEach(k=>by[k]&&L.appendChild(by[k]));sv.R.forEach(k=>by[k]&&R.appendChild(by[k]))}}
+cardsInit();
+
+/* ---- save / load (NU-LAYER site repo via the site's own stored GitHub setting, or a JSON file) ---- */
+const FDIR='composition-engine-files';
+function fileData(name){const c=JSON.parse(JSON.stringify(comp));c.it.forEach(t=>t.oid=LIB[t.o].id);return{app:'composition-engine',v:1,name,saved:new Date().toISOString(),comp:c,set:JSON.parse(JSON.stringify(S))}}
+function fileApply(d){if(!d||d.app!='composition-engine'||!d.comp||!Array.isArray(d.comp.it))throw new Error('컴포지션 파일이 아니에요.');push();
+ const by={};LIB.forEach((o,i)=>by[o.id]=i);const c=d.comp;let miss=0;c.it=c.it.filter(t=>{if(t.oid!==undefined&&by[t.oid]!==undefined)t.o=by[t.oid];else if(!LIB[t.o]){miss++;return false}delete t.oid;return true});
+ if(d.set){S=Object.assign({},DEF,d.set);if(!PALS[S.pal])S.pal=DEFP;save()}comp=c;sel=-1;bindAll();lnBind();gnBind();drawLib();tnBind();fmtOpt();draw();$('#fName').value=d.name||'';return miss}
+const ghCfg=()=>{const g=LS.get('objet_studio_gh_config');return g&&g.token&&g.owner&&g.repo?g:null};
+async function gh(path,opt){const g=ghCfg();if(!g)throw new Error('이 브라우저에 NU-LAYER 저장 설정이 없어요. NU-LAYER 사이트에서 마스터로 연결한 뒤, 그 사이트의 COMPOSITION에서 써 주세요.');
+ const r=await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/contents/${encodeURI(path)}`+(opt&&opt.method?'':`?ref=${encodeURIComponent(g.branch||'main')}`),Object.assign({},opt,{headers:Object.assign({'Accept':'application/vnd.github+json','Authorization':'Bearer '+g.token,'X-GitHub-Api-Version':'2022-11-28'},opt&&opt.headers)}));return r}
+const b64=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=0x8000)o+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(o)};
+const fSafe=n=>String(n||'').trim().replace(/[\\/:*?"<>|#%&]+/g,' ').replace(/\s+/g,' ').slice(0,60);
+async function siteSave(){const name=fSafe($('#fName').value);if(!name){msg('파일 이름을 먼저 적어 주세요.');return}const path=`${FDIR}/${name}.json`,g=ghCfg();
+ try{msg('저장하는 중…');let sha;const h=await gh(path);if(h.ok)sha=(await h.json()).sha;else if(h.status!=404)throw new Error('확인 실패 '+h.status);
+  if(sha&&$('#fName').dataset.ok!=name){$('#fName').dataset.ok=name;msg(`같은 이름의 파일이 이미 있어요. 덮어쓰려면 저장을 한 번 더 눌러 주세요.`);return}
+  const r=await gh(path,{method:'PUT',body:JSON.stringify({message:'composition engine: save '+name,content:b64(JSON.stringify(fileData(name))),branch:(g&&g.branch)||'main',sha})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(`저장 실패 (${r.status}) ${e.message||''}`)}$('#fName').dataset.ok=name;msg(`"${name}" 을(를) NU-LAYER 사이트에 저장했어요.`);siteList()}catch(e){msg(e.message)}}
+async function siteList(){const box=$('#fList');try{const r=await gh(FDIR);if(r.status==404){box.textContent='저장한 파일이 아직 없어요.';return}if(!r.ok)throw new Error('목록 실패 '+r.status);
+  const a=(await r.json()).filter(f=>/\.json$/.test(f.name));box.innerHTML='';if(!a.length)box.textContent='저장한 파일이 아직 없어요.';
+  a.forEach(f=>{const b=document.createElement('button');b.textContent=f.name.replace(/\.json$/,'');b.onclick=async()=>{try{msg('불러오는 중…');const q=await gh(f.path,{headers:{'Accept':'application/vnd.github.raw+json'}});if(!q.ok)throw new Error('불러오기 실패 '+q.status);const miss=fileApply(JSON.parse(await q.text()));$('#fName').dataset.ok=b.textContent;msg(`"${b.textContent}" 을(를) 불러왔어요.`+(miss?` 지금 버전에 없는 오브젝트 ${miss}개는 빠졌어요.`:''))}catch(e){msg(e.message)}};box.appendChild(b)})}catch(e){box.textContent=e.message}}
+function fileBind(){$('#bFs').onclick=siteSave;$('#bFl').onclick=siteList;
+ $('#bFd').onclick=()=>{const name=fSafe($('#fName').value)||'composition';const js=JSON.stringify(fileData(name));dl(new Blob([js],{type:'application/json'}),name+'.json',js)};
+ $('#fOpen').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const miss=fileApply(JSON.parse(rd.result));msg('파일을 불러왔어요.'+(miss?` 지금 버전에 없는 오브젝트 ${miss}개는 빠졌어요.`:''))}catch(er){msg(er.message)}e.target.value=''};rd.readAsText(f)};
+ if(ghCfg())siteList();else $('#fList').textContent='NU-LAYER 사이트에서 마스터로 연결된 브라우저에서만 사이트 저장이 돼요. 여기서는 파일로 저장·열기를 쓸 수 있어요.'}
+
 function svgOf(c,pad){let s=`<svg xmlns="${NS}" viewBox="0 0 ${c.W} ${c.H}" width="${c.W}" height="${c.H}"><defs><clipPath id="cl"><rect width="${c.W}" height="${c.H}"/></clipPath></defs><rect width="${c.W}" height="${c.H}" fill="${c.bg}"/><g clip-path="url(#cl)">`;
- c.it.forEach((t,i)=>{if(hid(t))return;s+=`<g data-i="${i}" transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.r.toFixed(1)}) scale(${(t.s*t.f).toFixed(4)} ${t.s.toFixed(4)})">${PT(t).map(q=>`<path d="${q.d}" fill="${q.f}" fill-rule="evenodd"/>`).join('')}</g>`});return s+'</g></svg>'}
+ c.it.forEach((t,i)=>{if(hid(t))return;s+=`<g data-i="${i}" transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.r.toFixed(1)}) scale(${(t.s*t.f).toFixed(4)} ${t.s.toFixed(4)})">${PT(t).map(q=>`<path d="${q.d}" fill="${q.f}" fill-rule="evenodd"${SK(t,c)}/>`).join('')}</g>`});return s+'</g></svg>'}
 function draw(){const c=comp;cv.setAttribute('viewBox',`0 0 ${c.W} ${c.H}`);let h=svgOf(c).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
  if(sel>=0&&c.it[sel]){const t=c.it[sel],o=LIB[t.o];h+=`<g pointer-events="none" transform="translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s})"><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#000" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}"/><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#fff" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}" stroke-dashoffset="${8/t.s}"/></g>`}
- cv.innerHTML=h;ui();tnSched()}
+ cv.innerHTML=h;ui();tnSched();popUi()}
 function ui(){const t=comp.it[sel],has=!!t;['rS','rR','bFront','bBack','bFlip','bDup','bSwap','bDel'].forEach(i=>$('#'+i).disabled=!has);
  if(has){$('#rS').value=t.s;$('#rR').value=t.r}const G=has?(t.g||[0,0,0]):(S.shp||[0,0,0]);GS.forEach((id,j)=>{$('#'+id).value=G[j]});$('#shpWho').textContent=has?'선택한 오브젝트만':'전체';
  const P=PALS[S.pal]||PALS[DEFP],box=$('#selCols');box.innerHTML='<label>'+(has?'색':'바탕색')+'</label>';
@@ -255,7 +333,7 @@ const GS=['rSp','rTn','rSl'];GS.forEach((id,j)=>{const el=$('#'+id);el.onpointer
 $('#bShp0').onclick=()=>{push();if(sel>=0){delete comp.it[sel].g;delete comp.it[sel].ga}else{comp.it.forEach(t=>{delete t.g;delete t.ga});S.shp=[0,0,0];save()}draw()};
 const lnBind=()=>{const e=$('#cLn');e.checked=!!S.lines;e.onchange=()=>{S.lines=e.checked;save();if(sel>=0&&hid(comp.it[sel]))sel=-1;draw();drawLib()}};lnBind();
 const gnBind=()=>{const e=$('#sGen');if(!/^(new|mix|old)$/.test(S.gen))S.gen='new';e.value=S.gen;e.onchange=()=>{S.gen=e.value;save()}};gnBind();
-tnBind();$('#bPlot').onclick=()=>{const T=eff(comp,tnS()),P=plot(comp,T),s=plotSvg(comp,T,P,true);dl(new Blob([s],{type:'image/svg+xml'}),stamp().replace('composition','plot')+'.svg',s)};
+tnBind();sizeBind();fileBind();$('#bPlot').onclick=()=>{const T=eff(comp,tnS()),P=plot(comp,T),s=plotSvg(comp,T,P,true);dl(new Blob([s],{type:'image/svg+xml'}),stamp().replace('composition','plot')+'.svg',s)};
 const act=(id,f)=>$('#'+id).onclick=()=>{push();f();draw()};
 act('bNew',()=>{comp=gen();sel=-1});act('bPos',()=>{comp=redistribute();sel=-1});act('bCol',()=>recolor(comp));act('bObj',()=>swapObjs());
 act('bFront',()=>{const t=comp.it.splice(sel,1)[0];comp.it.push(t);sel=comp.it.length-1});act('bBack',()=>{const t=comp.it.splice(sel,1)[0];comp.it.unshift(t);sel=0});
