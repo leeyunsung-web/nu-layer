@@ -37,6 +37,9 @@ input[type=range]{flex:1;min-width:90px}
 .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 #msg{color:var(--mut);font-size:12px;min-height:1.2em}
 .card h2.grab{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.card h2.grab::after{content:"⠿";float:right;opacity:.45;font-size:13px;letter-spacing:0}
+#vp{position:relative;height:min(78vh,150vw);overflow:hidden;background:var(--chip);border-radius:6px;touch-action:none}
+#zb{position:absolute;left:8px;top:8px;display:flex;gap:4px;z-index:5}#zb button{padding:3px 9px;font-size:12px;background:var(--panel)}
+#nav{position:absolute;right:8px;bottom:8px;width:92px;background:#fff;box-shadow:0 0 0 1px var(--line),0 2px 8px rgba(0,0,0,.25);z-index:5;cursor:pointer;touch-action:none;display:none}#nav i{position:absolute;border:2px solid var(--acc);box-sizing:border-box;background:rgba(214,36,110,.12)}
 .cph{border:2px dashed var(--acc);border-radius:10px;opacity:.6;box-sizing:border-box}
 #colA:empty{display:none}.grid.hasA{grid-template-columns:340px minmax(0,1fr) 340px}
 .grid.dragging #colA:empty{display:block;min-height:160px;border:2px dashed var(--line);border-radius:10px}.grid.dragging:not(.hasA){grid-template-columns:120px minmax(0,1fr) 340px}
@@ -50,7 +53,7 @@ textarea{width:100%;height:70px;font:11px/1.3 ui-monospace,monospace;background:
 <div class="wrap">
 <h1>COMPOSITION ENGINE <small id="cnt"></small></h1>
 <div class="grid">
-<div class="stage"><div style="position:relative"><svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg><svg id="tv" xmlns="http://www.w3.org/2000/svg" style="display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;background:#fff;border-radius:4px"></svg></div><p class="hint">변주를 0으로 두고 원본 색을 켜면 토르소 배경 원본이 그대로 나와요. 오브젝트를 누르면 선택돼요. 끌어서 옮기고, 휠이나 아래 슬라이더로 크기와 각도를 바꿔요.</p></div>
+<div class="stage"><div style="position:relative"><svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg><svg id="tv" xmlns="http://www.w3.org/2000/svg" style="display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;background:#fff;border-radius:4px"></svg></div><p class="hint">변주를 0으로 두고 원본 색을 켜면 토르소 배경 원본이 그대로 나와요. 오브젝트를 누르면 선택돼요. 끌어서 옮기고, 휠이나 아래 슬라이더로 크기와 각도를 바꿔요. 종이 밖에서 휠을 굴리면 화면이 확대·축소돼요. 빈 곳을 끌거나 스페이스를 누른 채 끌면 보는 위치가 옮겨져요.</p></div>
 <div class="side">
 <div class="card"><h2>생성</h2>
 <div class="row"><button class="p" id="bNew">새 컴포지션</button><button id="bPos">재분배</button><button id="bCol">다시 채색</button><button id="bObj">오브젝트 교체</button></div>
@@ -252,8 +255,23 @@ function tnBind(){const T=tnS(),m={cTn:'on',sTk:'kind',rTp:'pitch',rTa:'ang',rTb
 /* ---- 2027-01-01: paper preview, drawing size, object popup, movable cards ---- */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const wrapP=cv.parentNode,pv=document.createElementNS(NS,'svg');pv.id='pv';pv.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none');wrapP.appendChild(pv);
+const vp=document.createElement('div');vp.id='vp';wrapP.parentNode.insertBefore(vp,wrapP);vp.appendChild(wrapP);
+const V={x:0,y:0,z:1},VB={x:0,y:0,w:1,h:1};
+vp.insertAdjacentHTML('beforeend','<div id="zb"><button data-z="o" title="축소">−</button><button data-z="1" id="zP" title="실제 종이 크기(100%)로">100%</button><button data-z="i" title="확대">+</button><button data-z="f" title="종이 전체가 보이게">맞춤</button></div><div id="nav" title="끌어서 보는 위치를 옮겨요"><i></i></div>');
+function viewApply(){V.z=Math.max(.2,Math.min(24,V.z));wrapP.style.transform=`translate(${V.x.toFixed(1)}px,${V.y.toFixed(1)}px) scale(${V.z.toFixed(4)})`;$('#zP').textContent=Math.round(V.z*VB.w/(VB.real||VB.w)*100)+'%';
+ const n=$('#nav'),i=n.firstChild,k=n.clientWidth/VB.w;n.style.height=(VB.h*k)+'px';const x0=(-VB.x-V.x)/V.z,y0=(-VB.y-V.y)/V.z,w=vp.clientWidth/V.z,h=vp.clientHeight/V.z;
+ const l=Math.max(0,x0),t=Math.max(0,y0),r=Math.min(VB.w,x0+w),b=Math.min(VB.h,y0+h);i.style.cssText=`left:${l*k}px;top:${t*k}px;width:${Math.max(0,r-l)*k}px;height:${Math.max(0,b-t)*k}px`;n.style.display=(w>=VB.w+2*VB.x-1&&h>=VB.h+2*VB.y-1&&Math.abs(V.x)<2&&Math.abs(V.y)<2)?'none':'block'}
+function zoomAt(f,cx,cy){const z0=V.z,z1=Math.max(.2,Math.min(24,z0*f)),lx=(cx-VB.x-V.x)/z0,ly=(cy-VB.y-V.y)/z0;V.z=z1;V.x=cx-VB.x-z1*lx;V.y=cy-VB.y-z1*ly;viewApply()}
+vp.addEventListener('wheel',e=>{if(e.defaultPrevented||e.target.closest('#zb'))return;e.preventDefault();const r=vp.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0016),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('#zb').onclick=e=>{const m=e.target.dataset.z;if(!m)return;if(m=='f'){V.x=V.y=0;V.z=1;viewApply()}else if(m=='1'){const z=VB.real/VB.w;V.z=1;V.x=V.y=0;zoomAt(z,vp.clientWidth/2,vp.clientHeight/2)}else zoomAt(m=='i'?1.25:.8,vp.clientWidth/2,vp.clientHeight/2)};
+{let pan=null,sp=false;addEventListener('keydown',e=>{if(e.code=='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){sp=true;vp.style.cursor='grab';e.preventDefault()}});addEventListener('keyup',e=>{if(e.code=='Space'){sp=false;vp.style.cursor=''}});
+ vp.addEventListener('pointerdown',e=>{if(e.target.closest('#zb,#nav'))return;if(e.target==vp||sp||e.button==1){e.stopPropagation();e.preventDefault();pan=[e.clientX-V.x,e.clientY-V.y];vp.setPointerCapture(e.pointerId)}},true);
+ vp.addEventListener('pointermove',e=>{if(pan){V.x=e.clientX-pan[0];V.y=e.clientY-pan[1];viewApply()}});const pe=()=>pan=null;vp.addEventListener('pointerup',pe);vp.addEventListener('pointercancel',pe);
+ const n=$('#nav');let nd=false;const go=e=>{const r=n.getBoundingClientRect(),k=VB.w/r.width,lx=(e.clientX-r.left)*k,ly=(e.clientY-r.top)*k;V.x=vp.clientWidth/2-VB.x-V.z*lx;V.y=vp.clientHeight/2-VB.y-V.z*ly;viewApply()};
+ n.onpointerdown=e=>{nd=true;n.setPointerCapture(e.pointerId);go(e)};n.onpointermove=e=>{if(nd)go(e)};n.onpointerup=n.onpointercancel=()=>nd=false;addEventListener('resize',()=>{if(comp)layoutPaper()})}
 function layoutPaper(){const c=comp;if(!c)return;const T=tnS(),g=page(c,T),vw=g.pw/g.k,vh=g.ph/g.k,pc=v=>(v*100).toFixed(3)+'%';
- wrapP.style.cssText=`position:relative;margin:0 auto;background:#fff;overflow:hidden;border-radius:4px;box-shadow:0 0 0 1px var(--line);aspect-ratio:${g.pw}/${g.ph};width:min(100%,calc(78vh*${(g.pw/g.ph).toFixed(4)}))`;
+ const vw0=vp.clientWidth,vh0=vp.clientHeight,ra=g.pw/g.ph,bw=Math.min(vw0,vh0*ra)*.97,bh=bw/ra;VB.w=bw;VB.h=bh;VB.real=g.pw/25.4*96;VB.x=(vw0-bw)/2;VB.y=(vh0-bh)/2;
+ wrapP.style.cssText=`position:absolute;left:${VB.x.toFixed(1)}px;top:${VB.y.toFixed(1)}px;width:${bw.toFixed(1)}px;height:${bh.toFixed(1)}px;background:#fff;overflow:hidden;box-shadow:0 0 0 1px var(--line);transform-origin:0 0`;viewApply();
  for(const el of [cv,tv]){el.style.position='absolute';el.style.left=pc(g.ox/vw);el.style.top=pc(g.oy/vh);el.style.width=pc(c.W/vw);el.style.height=pc(c.H/vh);el.style.maxHeight='none';el.style.borderRadius='0'}
  pv.setAttribute('viewBox',`${-g.ox} ${-g.oy} ${vw} ${vh}`);pv.innerHTML=marks(c,T,g,.3/g.k);
  const a=$('#nGh'),b=$('#nGw');if(a&&document.activeElement!=a)a.value=+(g.k*c.H).toFixed(1);if(b&&document.activeElement!=b)b.value=+(g.k*c.W).toFixed(1)}
