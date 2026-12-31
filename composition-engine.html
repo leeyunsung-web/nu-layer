@@ -256,10 +256,11 @@ function plot(c,T){const sc=2,W=c.W,H=c.H,cw=Math.round(W*sc),ch=Math.round(H*sc
    else{do{const p0=cur,p1=X(+tk[i],+tk[i+1]),p2=X(+tk[i+2],+tk[i+3]),p3=X(+tk[i+4],+tk[i+5]);i+=6;const n=Math.max(1,Math.min(16,Math.ceil((Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+Math.hypot(p2[0]-p1[0],p2[1]-p1[1])+Math.hypot(p3[0]-p2[0],p3[1]-p2[1]))/2.5)));
      for(let k=1;k<=n;k++){const s=k/n,m=1-s,a=m*m*m,b=3*m*m*s,cc=3*m*s*s,d=s*s*s;if(sub)sub.push([a*p0[0]+b*p1[0]+cc*p2[0]+d*p3[0],a*p0[1]+b*p1[1]+cc*p2[1]+d*p3[1]])}cur=p3}while(num(tk[i]))}}
   const mine=id=>id>=0&&(T.inner?id==me:parts[id].i==q.i);
-  for(const s of subs){if(s.length<2)continue;let pl=null;for(let k=0;k<s.length;k++){const a=s[Math.max(0,k-1)],b=s[Math.min(s.length-1,k+1)],p=s[k];let tx=b[0]-a[0],ty=b[1]-a[1];const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;
-    let A1=at(p[0]-ty*dl,p[1]+tx*dl),B1=at(p[0]+ty*dl,p[1]-tx*dl);if(A1==-1)A1=at(p[0]-ty*dl*1.8,p[1]+tx*dl*1.8);if(B1==-1)B1=at(p[0]+ty*dl*1.8,p[1]-tx*dl*1.8);
-    let vis=mine(A1)!=mine(B1);if(!vis&&A1==B1&&A1>=0&&!mine(A1)){const C1=at(p[0],p[1]);vis=C1!=A1&&(C1==-1||mine(C1))}
-    if(vis&&p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=H){if(!pl){pl=[];if(t.lw&&t.lw!=T.pen)pl.w=t.lw;out.push(pl)}pl.push(p)}else pl=null}}}
+  for(const s of subs){if(s.length<2)continue;const stt=new Uint8Array(s.length);for(let k=0;k<s.length;k++){const a=s[Math.max(0,k-1)],b=s[Math.min(s.length-1,k+1)],p=s[k];let tx=b[0]-a[0],ty=b[1]-a[1];const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;
+    if(!(p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=H))continue;let A1=at(p[0]-ty*dl,p[1]+tx*dl),B1=at(p[0]+ty*dl,p[1]-tx*dl);if(A1==-1)A1=at(p[0]-ty*dl*1.8,p[1]+tx*dl*1.8);if(B1==-1)B1=at(p[0]+ty*dl*1.8,p[1]-tx*dl*1.8);
+    const cov=X=>X>=0&&(parts[X].i>q.i||(parts[X].i==q.i&&X>me&&T.inner));if(cov(A1)&&cov(B1))continue;if(mine(A1)&&mine(B1)){stt[k]=1;continue}if(!mine(A1)&&!mine(B1)&&cov(at(p[0],p[1])))continue;stt[k]=2}
+   for(let k=1;k<s.length-1;k++)if(stt[k]==1&&stt[k-1]==2){let e=k,len=0;while(e<s.length&&stt[e]==1){len+=Math.hypot(s[e][0]-s[e-1][0],s[e][1]-s[e-1][1]);e++}if(e<s.length&&stt[e]==2&&len<=7)for(let m=k;m<e;m++)stt[m]=2;k=e}
+   let pl=null;for(let k=0;k<s.length;k++){if(stt[k]==2){if(!pl){pl=[];if(t.lw&&t.lw!=T.pen)pl.w=t.lw;out.push(pl)}pl.push(s[k])}else pl=null}}}
  {const km=T.wmm/W,pu0=T.pen/km;for(const g of lns){const t=g.t;if(t.ol===false)continue;const rd=t.r*Math.PI/180,co=Math.cos(rd),si=Math.sin(rd),sx=t.s*t.f,sy=t.s,X=(a,b)=>[a*sx*co-b*sy*si+t.x,a*sx*si+b*sy*co+t.y];
   const pw=t.lw||T.pen,np=Math.max(1,Math.min(4,Math.round(g.sw*Math.abs(t.s)*km/pw))),stp=pw/km*.9,tk=g.d.match(/[ML]|-?\d+\.?\d*/g),subs=[];let k=0,sub=null;
   while(k<tk.length){if(tk[k]=='M'){sub=[];subs.push(sub);k++}else if(tk[k]=='L')k++;else{if(sub)sub.push(X(+tk[k],+tk[k+1]));k+=2}}
@@ -530,7 +531,7 @@ function ui(){const t=comp.it[sel],has=!!t;['rS','rR','bFront','bBack','bFlip','
  if(has){$('#rS').value=t.s;$('#rR').value=t.r}const G=has?(t.g||[0,0,0]):(S.shp||[0,0,0]);GS.forEach((id,j)=>{$('#'+id).value=G[j]});$('#shpWho').textContent=has?'선택한 오브젝트만':'전체';
  const P=PALS[S.pal]||PALS[DEFP],box=$('#selCols');box.innerHTML='<label>'+(has?'색':'바탕색')+'</label>';
  [...new Set(P.bg.concat(P.c,['#ffffff','#111111']))].forEach(col=>{const b=document.createElement('button');b.className='sw'+((has?t.c:comp.bg).toLowerCase()==col.toLowerCase()?' on':'');b.style.background=col;b.title=col;b.onclick=()=>{push();if(has){t.c=col;t.oc=false}else comp.bg=col;draw()};box.appendChild(b)});
- $('#cnt').textContent=`오브젝트 ${LIB.length}개 · 현재 ${comp.it.length}개 배치 · 구성 ${({burst:'폭발',swirl:'소용돌이',band:'띠',scatter:'산포'})[comp.st]||comp.st} · 버전 0101-0446`;$('#bUndo').disabled=!hist.length}
+ $('#cnt').textContent=`오브젝트 ${LIB.length}개 · 현재 ${comp.it.length}개 배치 · 구성 ${({burst:'폭발',swirl:'소용돌이',band:'띠',scatter:'산포'})[comp.st]||comp.st} · 버전 0101-0451`;$('#bUndo').disabled=!hist.length}
 const push=()=>{hist.push(JSON.stringify(comp));if(hist.length>40)hist.shift()};
 const msg=m=>{$('#msg').textContent=m};
 function pt(e){const m=cv.getScreenCTM().inverse();return{x:e.clientX*m.a+e.clientY*m.c+m.e,y:e.clientX*m.b+e.clientY*m.d+m.f}}
