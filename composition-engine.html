@@ -36,7 +36,12 @@ input[type=range]{flex:1;min-width:90px}
 #saved svg{width:100%;display:block}
 .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 #msg{color:var(--mut);font-size:12px;min-height:1.2em}
-.mv{float:right;display:inline-flex;gap:2px}.mv button{padding:0 5px;font-size:10px;line-height:16px;border-radius:5px;color:var(--mut)}
+.card h2.grab{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.card h2.grab::after{content:"⠿";float:right;opacity:.45;font-size:13px;letter-spacing:0}
+.cph{border:2px dashed var(--acc);border-radius:10px;opacity:.6;box-sizing:border-box}
+#colA:empty{display:none}.grid.hasA{grid-template-columns:340px minmax(0,1fr) 340px}
+.grid.dragging #colA:empty{display:block;min-height:160px;border:2px dashed var(--line);border-radius:10px}.grid.dragging:not(.hasA){grid-template-columns:120px minmax(0,1fr) 340px}
+.grid.dragging #colL{min-height:70px;outline:2px dashed var(--line);outline-offset:2px;border-radius:10px}
+@media (max-width:900px){.grid.hasA,.grid.dragging:not(.hasA){grid-template-columns:minmax(0,1fr)}}
 #pop{position:fixed;z-index:50;left:20px;top:80px;width:250px;max-width:calc(100vw - 12px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 #pop .ph{display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;margin-bottom:6px;font-size:12px;color:var(--mut)}#pop .ph button{padding:0 7px}
 input[type=number],input[type=text]{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:5px 6px}
@@ -281,12 +286,20 @@ cv.addEventListener('pointerdown',e=>{popAt=[e.clientX,e.clientY];popShut=-2},tr
  const h=pop.querySelector('.ph');let d=null;h.onpointerdown=e=>{if(e.target.id=='pX')return;d=[e.clientX-pop.offsetLeft,e.clientY-pop.offsetTop];h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(d){pop.style.left=(e.clientX-d[0])+'px';pop.style.top=(e.clientY-d[1])+'px'}};h.onpointerup=h.onpointercancel=()=>d=null}
 const SK=(t,c)=>t.ol===true?` stroke="#000" stroke-width="${((t.lw||tnS().pen)/page(c,tnS()).k/Math.abs(t.s)).toFixed(2)}" stroke-linejoin="round"`:'';
 /* movable cards */
-function cardsInit(){const R=document.querySelector('.side'),st=document.querySelector('.stage'),col=document.createElement('div');col.style.cssText='display:flex;flex-direction:column;gap:10px;min-width:0';st.parentNode.insertBefore(col,st);col.appendChild(st);
- const L=document.createElement('div');L.className='side';L.id='colL';col.appendChild(L);const cards=[...R.querySelectorAll(':scope>.card')],key=c=>c.dataset.k;
- cards.forEach(c=>{const h=c.querySelector('h2');c.dataset.k=h.firstChild.textContent.trim();const b=document.createElement('span');b.className='mv';b.innerHTML='<button data-m="l" title="왼쪽 칸으로">◀</button><button data-m="u" title="위로">▲</button><button data-m="d" title="아래로">▼</button><button data-m="r" title="오른쪽 칸으로">▶</button>';h.appendChild(b);
-  b.onclick=e=>{const m=e.target.dataset.m;if(!m)return;const p=c.parentNode;if(m=='u'&&c.previousElementSibling)p.insertBefore(c,c.previousElementSibling);else if(m=='d'&&c.nextElementSibling)p.insertBefore(c.nextElementSibling,c);else if(m=='l'&&p!=L)L.appendChild(c);else if(m=='r'&&p!=R)R.appendChild(c);keep()}});
- const keep=()=>LS.set('ce_lay',{L:[...L.children].map(key),R:[...R.children].map(key)});
- const sv=LS.get('ce_lay');if(sv&&sv.L&&sv.R){const by={};cards.forEach(c=>by[key(c)]=c);sv.L.forEach(k=>by[k]&&L.appendChild(by[k]));sv.R.forEach(k=>by[k]&&R.appendChild(by[k]))}}
+function cardsInit(){const R=document.querySelector('.side'),st=document.querySelector('.stage'),G=st.parentNode,col=document.createElement('div');col.style.cssText='display:flex;flex-direction:column;gap:10px;min-width:0';G.insertBefore(col,st);col.appendChild(st);
+ const L=document.createElement('div');L.className='side';L.id='colL';col.appendChild(L);const A=document.createElement('div');A.className='side';A.id='colA';G.insertBefore(A,col);R.id='colR';
+ const cards=[...R.querySelectorAll(':scope>.card')],key=c=>c.dataset.k,Z=[A,L,R],kids=z=>[...z.children].filter(c=>c.classList.contains('card'));
+ const keep=()=>{LS.set('ce_lay',{A:kids(A).map(key),L:kids(L).map(key),R:kids(R).map(key)});G.classList.toggle('hasA',kids(A).length>0)};
+ cards.forEach(c=>{const h=c.querySelector('h2');c.dataset.k=h.firstChild.textContent.trim();h.classList.add('grab');h.title='잡고 끌면 옮겨져요';let d=null;
+  h.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button,input,select,a'))return;d={x:e.clientX,y:e.clientY,on:false};h.setPointerCapture(e.pointerId)});
+  h.addEventListener('pointermove',e=>{if(!d)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;const r=c.getBoundingClientRect();d.on=true;d.ox=e.clientX-r.left;d.oy=e.clientY-r.top;d.ph=document.createElement('div');d.ph.className='cph';d.ph.style.height=r.height+'px';c.parentNode.insertBefore(d.ph,c);
+    c.style.cssText=`position:fixed;z-index:60;width:${r.width}px;left:${r.left}px;top:${r.top}px;opacity:.92;pointer-events:none;box-shadow:0 8px 28px rgba(0,0,0,.3)`;G.classList.add('dragging')}
+   c.style.left=(e.clientX-d.ox)+'px';c.style.top=(e.clientY-d.oy)+'px';if(e.clientY<50)scrollBy(0,-18);else if(e.clientY>innerHeight-50)scrollBy(0,18);
+   const one=matchMedia('(max-width:900px)').matches,ra=A.getBoundingClientRect(),rr=R.getBoundingClientRect(),rl=L.getBoundingClientRect();
+   const z=one?(e.clientY<rl.top&&e.clientY<ra.bottom?A:e.clientY>=rr.top?R:L):(e.clientX<ra.right+8&&ra.width>0?A:e.clientX>rr.left-8?R:L);
+   let before=null;for(const k of kids(z)){if(k==c)continue;const q=k.getBoundingClientRect();if(e.clientY<q.top+q.height/2){before=k;break}}z.insertBefore(d.ph,before)});
+  const end=()=>{if(!d)return;if(d.on){d.ph.parentNode.insertBefore(c,d.ph);d.ph.remove();c.style.cssText='';G.classList.remove('dragging');keep();layoutPaper()}d=null};h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)});
+ const sv=LS.get('ce_lay');if(sv){const by={};cards.forEach(c=>by[key(c)]=c);[['A',A],['L',L],['R',R]].forEach(([n,z])=>(sv[n]||[]).forEach(k=>by[k]&&z.appendChild(by[k])))}G.classList.toggle('hasA',kids(A).length>0)}
 cardsInit();
 
 /* ---- save / load (NU-LAYER site repo via the site's own stored GitHub setting, or a JSON file) ---- */
