@@ -253,14 +253,18 @@ function layoutPaper(){const c=comp;if(!c)return;const T=tnS(),g=page(c,T),vw=g.
  pv.setAttribute('viewBox',`${-g.ox} ${-g.oy} ${vw} ${vh}`);pv.innerHTML=marks(c,T,g,.3/g.k);
  const a=$('#nGh'),b=$('#nGw');if(a&&document.activeElement!=a)a.value=+(g.k*c.H).toFixed(1);if(b&&document.activeElement!=b)b.value=+(g.k*c.W).toFixed(1)}
 function paperDims(T,land){const d=T.paper=='A3'?[297,420]:[210,297];return land?[d[1],d[0]]:d}
-function setSize(gw,gh){const T=tnS(),c=comp;if(!(gw>=10&&gh>=10&&gw<=3000&&gh<=3000)){msg('그림 크기는 10~3000mm 사이로 넣어 주세요.');return}push();
- const m=Math.max(gw,gh),W=Math.round(1000*gw/m),H=Math.round(1000*gh/m),sx=W/c.W,sy=H/c.H,ss=Math.sqrt(sx*sy);c.it.forEach(t=>{t.x*=sx;t.y*=sy;t.s*=ss});c.W=W;c.H=H;
+function resizeComp(W,H){const c=comp,sx=W/c.W,sy=H/c.H,ss=Math.sqrt(sx*sy);c.it.forEach(t=>{t.x*=sx;t.y*=sy;t.s*=ss});c.W=W;c.H=H}
+function setSize(gw,gh){const T=tnS(),c=comp;if(!(gw>=10&&gh>=10&&gw<=3000&&gh<=3000)){msg('그림 크기는 10~3000mm 사이로 넣어 주세요.');return}if(T.gw==gw&&T.gh==gh)return;push();
+ const m=Math.max(gw,gh),W=Math.round(1000*gw/m),H=Math.round(1000*gh/m);resizeComp(W,H);
  T.gw=gw;T.gh=gh;if(T.paper=='free')T.wmm=gw;S.fmt=W+'x'+H;fmtOpt();save();draw()}
 function fmtOpt(){const s=$('#sFmt');let o=s.querySelector('option[data-c]');if(![...s.options].some(q=>q.value==S.fmt&&!q.dataset.c)){if(!o){o=document.createElement('option');o.dataset.c=1;s.appendChild(o)}o.value=S.fmt;o.textContent='직접 입력한 크기';s.value=S.fmt}else if(o&&o.value!=S.fmt)o.remove()}
 function sizeBind(){const T=tnS();$('#bGs').onclick=()=>setSize(+$('#nGw').value,+$('#nGh').value);
  $('#bGf').onclick=()=>{const d=paperDims(T,comp.W>comp.H);if(T.paper=='free'){msg('꽉 채우기는 종이를 A4나 A3로 골랐을 때 써요.');return}setSize(d[0],d[1])};
  $('#bGa').onclick=()=>{T.gw=0;T.gh=0;save();draw()};
- $('#sFmt').addEventListener('change',()=>setTimeout(()=>{T.gw=0;T.gh=0;save();fmtOpt();layoutPaper()},0));fmtOpt()}
+ $('#sFmt').addEventListener('change',()=>setTimeout(()=>{const T=tnS();T.gw=0;T.gh=0;save();fmtOpt();const [W,H]=S.fmt.split('x').map(Number);if(W>0&&H>0&&(W!=comp.W||H!=comp.H)){push();resizeComp(W,H)}draw()},0));fmtOpt();
+ for(const id of ['nGh','nGw'])$('#'+id).addEventListener('change',()=>setSize(+$('#nGw').value,+$('#nGh').value));
+ const regen=()=>setTimeout(()=>{push();comp=gen();sel=-1;draw()},0);['sStruct','rDen','rVar','cKeep','sGen','cTxt'].forEach(id=>$('#'+id).addEventListener('change',regen));
+ {const el=$('#rBig');let last=null;const z=()=>last=null;el.addEventListener('pointerdown',z);el.addEventListener('focus',z);el.addEventListener('input',()=>{const v=+el.value;if(last==null){last=S.big||1;push()}if(v>0&&last>0){const r=v/last;comp.it.forEach(t=>t.s*=r);last=v;draw()}})}}
 /* object popup */
 const pop=document.createElement('div');pop.id='pop';pop.hidden=true;pop.innerHTML='<div class="ph"><b>오브젝트</b><button id="pX" title="닫기">×</button></div><div class="row"><label><input type="checkbox" id="pOl"> 라인</label><label>굵기 mm</label><input type="number" id="pLw" min="0.05" max="5" step="0.05" style="width:64px"></div><div class="row"><label><input type="checkbox" id="pTn"> 망점</label><label>망점 크기</label><input type="range" id="pTd" min="0.4" max="2" step="0.05"></div><div class="row"><button id="pR">이 오브젝트 처음대로</button></div><p class="hint" id="pH"></p>';document.body.appendChild(pop);
 let popAt=null,popShut=-2;
@@ -271,7 +275,7 @@ function popUi(){layoutPaper();const t=comp.it[sel];if(!t||popShut==sel){pop.hid
 cv.addEventListener('pointerdown',e=>{popAt=[e.clientX,e.clientY];popShut=-2},true);
 {const up=(f)=>()=>{const t=comp.it[sel];if(!t)return;f(t);draw()};
  $('#pOl').onchange=()=>{push();up(t=>t.ol=$('#pOl').checked)()};$('#pTn').onchange=()=>{push();up(t=>t.tn=$('#pTn').checked)()};
- $('#pLw').onchange=()=>{push();up(t=>{const v=+$('#pLw').value;if(v>=.05&&v<=5){t.lw=v;if(t.ol===undefined&&!tnS().on)t.ol=true}})()};
+ $('#pLw').onfocus=()=>push();$('#pLw').oninput=$('#pLw').onchange=up(t=>{const v=+$('#pLw').value;if(v>=.05&&v<=5){t.lw=v;if(t.ol===undefined&&!tnS().on)t.ol=true}});
  $('#pTd').onpointerdown=()=>push();$('#pTd').oninput=up(t=>t.td=+$('#pTd').value);
  $('#pR').onclick=()=>{push();up(t=>{delete t.ol;delete t.lw;delete t.tn;delete t.td})()};$('#pX').onclick=()=>{popShut=sel;pop.hidden=true};
  const h=pop.querySelector('.ph');let d=null;h.onpointerdown=e=>{if(e.target.id=='pX')return;d=[e.clientX-pop.offsetLeft,e.clientY-pop.offsetTop];h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(d){pop.style.left=(e.clientX-d[0])+'px';pop.style.top=(e.clientY-d[1])+'px'}};h.onpointerup=h.onpointercancel=()=>d=null}
