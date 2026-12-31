@@ -189,7 +189,7 @@ function marks(c,T,g,swu){const n=v=>+v.toFixed(2);let s='';if(T.frame)s+=`<rect
 function paged(s,c){const T=tnS(),g=page(c,T);if(T.paper=='free'&&!T.frame&&!T.reg)return{s,w:c.W*3,h:c.H*3};const n=v=>+v.toFixed(2),vw=g.pw/g.k,vh=g.ph/g.k;
  const body=s.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');return{s:`<svg xmlns="${NS}" width="${n(g.pw)}mm" height="${n(g.ph)}mm" viewBox="0 0 ${n(vw)} ${n(vh)}"><rect width="${n(vw)}" height="${n(vh)}" fill="#fff"/><g transform="translate(${n(g.ox)} ${n(g.oy)})">${body}${marks(c,T,g,.3/g.k)}</g></svg>`,w:Math.round(g.pw/25.4*300),h:Math.round(g.ph/25.4*300)}}
 function tnS(){if(!S.tn)S.tn=Object.assign({},TND);for(const k in TND)if(S.tn[k]===undefined)S.tn[k]=TND[k];return S.tn}
-function tnSched(){const T=tnS();if(comp)layoutPaper();clearTimeout(tnT);if(!T.on){tv.style.display='none';$('#tnInfo').textContent='';return}tnT=setTimeout(tnRun,140)}
+function tnSched(){const T=tnS();if(comp)layoutPaper();clearTimeout(tnT);if(!T.on){tv.style.display='none';$('#tnInfo').textContent='';return}tnT=setTimeout(tnRun,tv.style.display=='none'?0:140)}
 function tnRun(){const T=eff(comp,tnS());if(!T.on||drag)return;const c=comp;tnRes=plot(c,T);tv.setAttribute('viewBox',`0 0 ${c.W} ${c.H}`);let h=plotSvg(c,T,tnRes,false);
  if(sel>=0&&c.it[sel]){const t=c.it[sel],o=LIB[t.o];h+=`<g transform="translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s})"><rect x="${-o.w/2}" y="${-o.h/2}" width="${o.w}" height="${o.h}" fill="none" stroke="#06f" stroke-width="${2/t.s}" stroke-dasharray="${8/t.s}"/></g>`}
  tv.innerHTML=h;tv.style.display='block';$('#tnInfo').textContent=tnText(c,T,tnRes)}
@@ -341,7 +341,7 @@ const msg=m=>{$('#msg').textContent=m};
 function pt(e){const m=cv.getScreenCTM().inverse();return{x:e.clientX*m.a+e.clientY*m.c+m.e,y:e.clientX*m.b+e.clientY*m.d+m.f}}
 let drag=null;
 cv.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-i]');sel=g?+g.dataset.i:-1;if(g){push();const p=pt(e),t=comp.it[sel];drag={dx:t.x-p.x,dy:t.y-p.y};cv.setPointerCapture(e.pointerId)}draw()});
-cv.addEventListener('pointermove',e=>{if(!drag||sel<0)return;tv.style.display='none';const p=pt(e),t=comp.it[sel];t.x=p.x+drag.dx;t.y=p.y+drag.dy;const g=cv.querySelector(`g[data-i="${sel}"]`);if(g)g.setAttribute('transform',`translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s*t.f} ${t.s})`)});
+cv.addEventListener('pointermove',e=>{if(!drag||sel<0)return;if(drag.sx===undefined){drag.sx=e.clientX;drag.sy=e.clientY}if(!drag.go){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5)return;drag.go=1;tv.style.display='none'}const p=pt(e),t=comp.it[sel];t.x=p.x+drag.dx;t.y=p.y+drag.dy;const g=cv.querySelector(`g[data-i="${sel}"]`);if(g)g.setAttribute('transform',`translate(${t.x} ${t.y}) rotate(${t.r}) scale(${t.s*t.f} ${t.s})`)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,()=>{if(drag){drag=null;draw()}}));
 cv.addEventListener('wheel',e=>{if(sel<0)return;e.preventDefault();const t=comp.it[sel];if(e.shiftKey)t.r+=e.deltaY>0?4:-4;else t.s=Math.max(.02,t.s*(e.deltaY>0?.94:1.06));draw()},{passive:false});
 $('#rS').oninput=e=>{if(sel>=0){comp.it[sel].s=+e.target.value;draw()}};$('#rR').oninput=e=>{if(sel>=0){comp.it[sel].r=+e.target.value;draw()}};
